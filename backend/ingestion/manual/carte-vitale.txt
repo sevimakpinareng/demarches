@@ -1,7 +1,30 @@
-# SOURCE: https://www.ameli.fr/assure/droits-demarches/vie-professionnelle-retraite/carte-vitale
-# TITLE: Carte Vitale : obtention, perte et mise à jour | Ameli.fr
+# SOURCE: https://www.service-public.gouv.fr/particuliers/vosdroits/R49813
+# TITLE: Demander une carte Vitale (régime général)
 # CATEGORY: sante
-# FETCHED: manuel — ameli.fr robots.txt erişimi engelledi
+# FETCHED: manuel — service-public.gouv.fr + ameli.fr (Licence Ouverte / Etalab 2.0)
 #
-# ↓ Buradan itibaren sayfanın düz metnini yapıştır.
-#   '#' ile başlayan satırlar chunk'a girmez (yorum olarak işlenir).
+# ↓ Contenu
+
+Demander sa carte Vitale
+
+La carte Vitale atteste de votre affiliation à la Sécurité sociale et permet d'être remboursé rapidement de vos frais de santé. Elle facilite les échanges avec l'assurance maladie en transmettant automatiquement vos informations aux professionnels de santé.
+
+Conditions pour obtenir une carte Vitale
+
+Pour obtenir une carte Vitale, vous devez disposer d'un numéro de sécurité sociale définitif (NIR), attribué aux personnes résidant en France de manière stable et régulière. La demande individuelle est possible dès 16 ans, et dès 12 ans via le compte ameli d'un parent.
+
+Comment commander sa carte Vitale en ligne
+
+La façon la plus simple et la plus rapide de commander sa carte Vitale est de passer par le compte ameli, gratuitement. La démarche se déroule en quelques étapes : connectez-vous à votre compte ameli, choisissez le service de commande de carte Vitale dans la rubrique Démarches, sélectionnez l'assuré concerné, vérifiez vos informations (état civil, adresse postale, adresse e-mail), téléchargez les documents demandés, puis validez votre commande. Un récapitulatif s'affiche à la fin du processus.
+
+Délais de réception
+
+En commandant en ligne via le compte ameli, vous recevez généralement votre carte Vitale dans un délai d'environ deux semaines. Une demande par voie postale, à l'aide d'un formulaire prérempli, prend généralement trois semaines. En attendant, vous pouvez imprimer votre attestation de droits depuis votre compte ameli et la présenter aux professionnels de santé.
+
+Application carte Vitale (apCV)
+
+Il existe une version dématérialisée de la carte Vitale sous forme d'application mobile (appli carte Vitale, apCV). Son activation peut se faire via France Identité, et l'application est protégée par un code ou par la biométrie. Elle permet de présenter ses droits directement depuis son smartphone.
+
+Vigilance contre les fraudes
+
+La création et la commande d'une carte Vitale sont gratuites. Méfiez-vous des sites ou des sollicitations qui proposent ce service contre paiement. Vérifiez toujours que vous êtes bien sur le site officiel ameli.fr avant de communiquer vos données personnelles.

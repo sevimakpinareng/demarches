@@ -1,7 +1,40 @@
-# SOURCE: https://www.ameli.fr/assure/droits-demarches/etudes-emploi-retraite/etudiant
-# TITLE: Affiliation à la Sécurité sociale étudiante | Ameli.fr
+# SOURCE: https://www.service-public.gouv.fr/particuliers/vosdroits/F675
+# TITLE: Sécurité sociale d'un étudiant
 # CATEGORY: sante
-# FETCHED: manuel — ameli.fr robots.txt erişimi engelledi
+# FETCHED: manuel — service-public.gouv.fr, vérifié le 18 octobre 2024 (Licence Ouverte / Etalab 2.0)
 #
-# ↓ Buradan itibaren sayfanın düz metnini yapıştır.
-#   '#' ile başlayan satırlar chunk'a girmez (yorum olarak işlenir).
+# ↓ Contenu
+
+Affiliation à la Sécurité sociale pour un étudiant
+
+Lorsque vous devenez étudiant, vous devez vérifier votre situation au regard de la protection sociale afin d'être remboursé de vos frais de santé. La démarche à effectuer dépend principalement du fait que vous possédez déjà ou non un numéro de sécurité sociale français.
+
+Étudiant déjà rattaché à un régime de protection sociale
+
+Si vous vous inscrivez pour la première fois dans l'enseignement supérieur et que vous êtes déjà rattaché à un organisme de protection sociale (par exemple la CPAM ou la MSA), vous ne changez pas de régime obligatoire d'assurance maladie. En pratique, il s'agit souvent du régime de vos parents. Vous avez droit au remboursement de vos soins en cas de maladie ou de maternité, sans démarche particulière à accomplir.
+
+Depuis la réforme de 2019, le régime spécifique de sécurité sociale étudiante n'existe plus. Les étudiants sont affiliés au régime général et n'ont plus besoin de s'inscrire chaque année auprès d'une mutuelle étudiante pour la gestion de leurs droits de base.
+
+Devenir assuré autonome à 18 ans
+
+À partir de 18 ans, vous devenez un assuré autonome. Dans les mois qui suivent votre anniversaire, votre CPAM vous envoie un courrier indiquant que vos soins sont désormais pris en charge sous votre propre numéro de sécurité sociale. Vous êtes alors invité à créer votre compte personnel sur ameli.fr.
+
+Étudiant étranger d'une autre nationalité (hors Union européenne)
+
+Si vous êtes étudiant étranger ressortissant d'un pays hors Espace économique européen et Suisse, votre couverture relève de la protection universelle maladie (Puma). La Puma garantit à toute personne qui réside en France de manière stable et régulière le droit à la prise en charge de ses frais de santé à titre personnel.
+
+Pour être couvert, vous devez demander votre affiliation à la Sécurité sociale en vous inscrivant sur le site etudiant-etranger.ameli.fr. Ce site est accessible en français, en anglais et en espagnol. En cas de difficulté, vous pouvez contacter la CPAM de votre lieu de résidence.
+
+Si vous travaillez en France pendant vos études, vous êtes également couvert par la protection universelle maladie (Puma) au titre de votre activité.
+
+Étudiant européen (EEE et Suisse)
+
+Si vous êtes ressortissant de l'Espace économique européen ou de la Suisse et que vous venez étudier en France, vous êtes considéré comme étant en séjour temporaire et restez en principe affilié au régime d'assurance maladie de votre pays d'origine. Vous pouvez demander la carte européenne d'assurance maladie (CEAM) à votre organisme d'origine ; elle doit être valable au moins jusqu'à la fin de l'année universitaire. Si vous disposez d'un formulaire S1 ou d'aucun document, vous devez vous inscrire sur le site etudiant-etranger.ameli.fr.
+
+Complémentaire santé (mutuelle)
+
+L'assurance maladie ne rembourse qu'une partie des frais. Pour compléter ces remboursements, vous pouvez adhérer à une complémentaire santé : une mutuelle étudiante, la mutuelle de vos parents ou tout autre organisme. Sous condition de ressources, vous pouvez aussi avoir droit à la complémentaire santé solidaire (C2S).
+
+Obligation d'affiliation
+
+L'affiliation à un régime de Sécurité sociale est obligatoire. Toute personne qui refuse délibérément de s'affilier ou qui n'engage pas les démarches nécessaires s'expose à une sanction pouvant aller jusqu'à six mois d'emprisonnement et 15 000 € d'amende.
