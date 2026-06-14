@@ -11,7 +11,8 @@ Config (.env'den):
     MISTRAL_MODEL    (varsayılan: mistral-small-latest) — generate.py üzerinden
 """
 
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass
 
 from rag.generate import generate
 from rag.prompt import build_prompt
@@ -27,20 +28,27 @@ class Source:
 @dataclass
 class RagResponse:
     answer: str
-    sources: list[Source]        # tekrarsız (başlık+URL) kaynak listesi
-    retrieved: list[SearchResult]  # ham retrieval sonuçları (debug için)
+    sources: list[Source]          # yalnızca modelin atıf yaptığı kaynaklar
+    retrieved: list[SearchResult]  # ham retrieval sonuçları (debug / eval için)
 
 
-def _deduplicate_sources(chunks: list[SearchResult]) -> list[Source]:
+def _cited_sources(answer: str, chunks: list[SearchResult]) -> list[Source]:
     """
-    Chunk listesinden tekrarsız kaynak listesi çıkar.
-    Aynı URL birden fazla chunk'ta geçebilir; her URL bir kez listelenir.
-    Sıra: retrieval skoruna göre (en alakalı önce).
+    Modelin cevabında geçen [N] atıf numaralarını parse eder ve yalnızca
+    atıf yapılan chunk'ların tekrarsız kaynaklarını döndürür.
+
+    Prompt'ta chunk'lar 1-tabanlı numaralandırılır ([1], [2], …).
+    Model atıf yapmadıysa (ör. "bilgim yok" yanıtı) boş liste döner —
+    bu kasıtlıdır: kullanılmayan kaynakları göstermek yanıltıcı olur.
     """
+    cited_indices: set[int] = {int(m) for m in re.findall(r"\[(\d+)\]", answer)}
+    if not cited_indices:
+        return []
+
     seen: set[str] = set()
     sources: list[Source] = []
-    for chunk in chunks:
-        if chunk.source_url not in seen:
+    for i, chunk in enumerate(chunks, 1):
+        if i in cited_indices and chunk.source_url not in seen:
             seen.add(chunk.source_url)
             sources.append(Source(title=chunk.title, url=chunk.source_url))
     return sources
@@ -68,6 +76,6 @@ def ask(question: str, top_k: int | None = None) -> RagResponse:
 
     return RagResponse(
         answer=answer,
-        sources=_deduplicate_sources(chunks),
+        sources=_cited_sources(answer, chunks),
         retrieved=chunks,
     )
