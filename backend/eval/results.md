@@ -1,6 +1,6 @@
-# Eval Sonuçları _(dry-run)_
+# Eval Sonuçları
 
-_Son güncelleme: 2026-06-14 23:33_
+_Son güncelleme: 2026-06-15 (prompt fix sonrası gerçek Mistral çalıştırması)_
 
 ## Özet
 
@@ -8,9 +8,9 @@ _Son güncelleme: 2026-06-14 23:33_
 |--------|------:|
 | hit_rate@5 | 100.0% |
 | top1_accuracy | 94.1% |
-| grounded_rate | 100.0% |
-| refusal_rate | 33.3% |
-| overall_faithfulness | 90.0% |
+| grounded_rate | 76.5% |
+| refusal_rate | 100.0% |
+| overall_faithfulness | 80.0% |
 
 **Retrieval** — 17 soru, k=5  
 **Faithfulness** — 20 soru (17 answerable, 3 unanswerable)
@@ -56,12 +56,12 @@ _Son güncelleme: 2026-06-14 23:33_
 | q09 | T | GROUNDED | Quelles sont les conditions pour bénéficier de l'aide p |
 | q10 | T | GROUNDED | Qu'est-ce que la CVEC et comment la payer ? |
 | q11 | T | GROUNDED | Quels étudiants sont exonérés de la CVEC ? |
-| q12 | T | GROUNDED | Comment ouvrir un compte bancaire en France en tant qu' |
-| q13 | T | GROUNDED | Fransa'da banka hesabı açmak için hangi belgeler gereki |
-| q14 | T | GROUNDED | Quels documents fournir pour un titre de séjour salarié |
+| q12 | T | ERROR | Comment ouvrir un compte bancaire en France en tant qu' |
+| q13 | T | MISSED | Fransa'da banka hesabı açmak için hangi belgeler gereki |
+| q14 | T | MISSED | Quels documents fournir pour un titre de séjour salarié |
 | q15 | T | GROUNDED | Titre de séjour yenileme için ne kadar ücret ödenir? |
 | q16 | T | GROUNDED | Qu'est-ce que la complémentaire santé solidaire (CSS) ? |
-| q17 | T | GROUNDED | Öğrenciler için ücretsiz sağlık sigortası tamamlayıcısı |
-| q18 | F | HALLUCINATION_RISK | Comment récupérer ma caution de loyer ? |
-| q19 | F | HALLUCINATION_RISK | Comment contester un avis d'expulsion locative ? |
+| q17 | T | MISSED | Öğrenciler için ücretsiz sağlık sigortası tamamlayıcısı |
+| q18 | F | REFUSED | Comment récupérer ma caution de loyer ? |
+| q19 | F | REFUSED | Comment contester un avis d'expulsion locative ? |
 | q20 | F | REFUSED | Fransa'da gelir vergisi beyannamesi nasıl verilir? |
