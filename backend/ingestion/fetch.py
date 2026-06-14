@@ -158,7 +158,11 @@ def fetch_manual(topic: dict) -> dict | None:
         )
         return None
 
-    text = txt_file.read_text(encoding="utf-8").strip()
+    raw = txt_file.read_text(encoding="utf-8")
+    # '#' ile başlayan satırlar insan-okuma yorumudur (SOURCE, TITLE vb.) — chunk'a girmez
+    text = "\n".join(
+        line for line in raw.splitlines() if not line.startswith("#")
+    ).strip()
     if not text:
         log.warning(f"Manuel dosya boş: {txt_file}")
         return None

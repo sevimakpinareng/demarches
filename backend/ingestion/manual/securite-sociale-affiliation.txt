@@ -1,0 +1,7 @@
+# SOURCE: https://www.ameli.fr/assure/droits-demarches/etudes-emploi-retraite/etudiant
+# TITLE: Affiliation à la Sécurité sociale étudiante | Ameli.fr
+# CATEGORY: sante
+# FETCHED: manuel — ameli.fr robots.txt erişimi engelledi
+#
+# ↓ Buradan itibaren sayfanın düz metnini yapıştır.
+#   '#' ile başlayan satırlar chunk'a girmez (yorum olarak işlenir).

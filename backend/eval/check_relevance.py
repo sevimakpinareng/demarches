@@ -46,6 +46,14 @@ QUERIES = [
         "soru": "Kiracı olarak depozito iadesini nasıl talep edebilirim?",
         "beklenen_konu": "logement / CAF",
     },
+    {
+        "soru": "Fransa'da sağlık sigortasına nasıl kaydolurum? Hangi belgeleri götürmeliyim?",
+        "beklenen_konu": "sécurité sociale",
+    },
+    {
+        "soru": "Carte Vitale nasıl alınır ve kaybedilirse ne yapılır?",
+        "beklenen_konu": "carte vitale",
+    },
 ]
 
 PREVIEW_LEN = 220   # metin önizlemesi için karakter sayısı
