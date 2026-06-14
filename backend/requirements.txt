@@ -24,5 +24,8 @@ sentence-transformers==3.3.1
 python-dotenv==1.0.1
 tenacity==9.0.0
 
+# LLM
+mistralai==1.2.5
+
 # Testing
 pytest==8.3.4
