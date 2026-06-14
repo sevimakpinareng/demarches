@@ -2,7 +2,7 @@
 conftest.py — pytest yapılandırması ve paylaşılan fixture'lar.
 
 Marker'lar:
-    integration — Qdrant'ın çalışmasını gerektirir (Docker ayakta olmalı).
+    integration — Docker (Qdrant) veya gerçek Mistral API gerektiren testler.
                   Çalıştırmak için: pytest -m integration
                   Atlamak için:     pytest -m "not integration"
 """
@@ -13,7 +13,7 @@ import pytest
 def pytest_configure(config):
     config.addinivalue_line(
         "markers",
-        "integration: Qdrant'ın çalışmasını gerektirir (Docker ayakta olmalı).",
+        "integration: Docker/Mistral API gerektirir (Docker ayakta olmalı).",
     )
 
 
@@ -63,3 +63,41 @@ def fake_vector():
     v = np.random.rand(768).astype("float32")
     v /= np.linalg.norm(v)
     return v.tolist()
+
+
+@pytest.fixture
+def fake_search_results():
+    """Gerçek retrieve() çağrısı yapmadan kullanılabilecek SearchResult listesi."""
+    from rag.retrieve import SearchResult
+    return [
+        SearchResult(
+            chunk_id="securite-sociale-affiliation_0",
+            text="Affiliation à la Sécurité sociale pour un étudiant. " * 5,
+            source_url="https://www.ameli.fr/assure/test",
+            title="Affiliation à la Sécurité sociale | Ameli.fr",
+            name="Affiliation à la Sécurité sociale",
+            category="sante",
+            heading="Affiliation à la Sécurité sociale",
+            score=0.87,
+        ),
+        SearchResult(
+            chunk_id="securite-sociale-affiliation_1",
+            text="Pour être couvert, inscrivez-vous sur etudiant-etranger.ameli.fr. " * 3,
+            source_url="https://www.ameli.fr/assure/test",
+            title="Affiliation à la Sécurité sociale | Ameli.fr",
+            name="Affiliation à la Sécurité sociale",
+            category="sante",
+            heading="Étudiant étranger hors UE",
+            score=0.82,
+        ),
+        SearchResult(
+            chunk_id="cvec_0",
+            text="La CVEC est une contribution obligatoire pour les étudiants. " * 3,
+            source_url="https://cvec.etudiant.gouv.fr",
+            title="CVEC | Contribution Vie Étudiante",
+            name="CVEC",
+            category="etudes",
+            heading="La CVEC c'est quoi",
+            score=0.71,
+        ),
+    ]
