@@ -1,0 +1,135 @@
+{
+  "version": "1.0",
+  "description": "Démarches RAG eval seti — 7 corpus konusu + 3 corpus-dışı soru (answerable=false).",
+  "topics_covered": [
+    "securite-sociale-affiliation",
+    "carte-vitale",
+    "caf-apl",
+    "cvec",
+    "ouverture-compte-bancaire",
+    "titre-sejour-salarie",
+    "mutuelle-complementaire"
+  ],
+  "questions": [
+    {
+      "id": "q01",
+      "question": "Comment s'inscrire à la sécurité sociale en tant qu'étudiant étranger hors UE ?",
+      "expected_topic": "securite-sociale-affiliation",
+      "answerable": true
+    },
+    {
+      "id": "q02",
+      "question": "Qu'est-ce que la Protection Universelle Maladie (PUMA) ?",
+      "expected_topic": "securite-sociale-affiliation",
+      "answerable": true
+    },
+    {
+      "id": "q03",
+      "question": "Yabancı öğrenci olarak Fransa'da sağlık sigortasına nasıl kaydolurum?",
+      "expected_topic": "securite-sociale-affiliation",
+      "answerable": true
+    },
+    {
+      "id": "q04",
+      "question": "Comment obtenir ma carte Vitale ?",
+      "expected_topic": "carte-vitale",
+      "answerable": true
+    },
+    {
+      "id": "q05",
+      "question": "Carte Vitale almak için hangi koşullar gerekiyor?",
+      "expected_topic": "carte-vitale",
+      "answerable": true
+    },
+    {
+      "id": "q06",
+      "question": "Qu'est-ce que l'application apCV et comment l'activer ?",
+      "expected_topic": "carte-vitale",
+      "answerable": true
+    },
+    {
+      "id": "q07",
+      "question": "Comment faire une demande d'APL auprès de la CAF ?",
+      "expected_topic": "caf-apl",
+      "answerable": true
+    },
+    {
+      "id": "q08",
+      "question": "APL başvurusu için hangi belgeler gerekiyor?",
+      "expected_topic": "caf-apl",
+      "answerable": true
+    },
+    {
+      "id": "q09",
+      "question": "Quelles sont les conditions pour bénéficier de l'aide personnalisée au logement ?",
+      "expected_topic": "caf-apl",
+      "answerable": true
+    },
+    {
+      "id": "q10",
+      "question": "Qu'est-ce que la CVEC et comment la payer ?",
+      "expected_topic": "cvec",
+      "answerable": true
+    },
+    {
+      "id": "q11",
+      "question": "Quels étudiants sont exonérés de la CVEC ?",
+      "expected_topic": "cvec",
+      "answerable": true
+    },
+    {
+      "id": "q12",
+      "question": "Comment ouvrir un compte bancaire en France en tant qu'étranger ?",
+      "expected_topic": "ouverture-compte-bancaire",
+      "answerable": true
+    },
+    {
+      "id": "q13",
+      "question": "Fransa'da banka hesabı açmak için hangi belgeler gerekiyor?",
+      "expected_topic": "ouverture-compte-bancaire",
+      "answerable": true
+    },
+    {
+      "id": "q14",
+      "question": "Quels documents fournir pour un titre de séjour salarié ?",
+      "expected_topic": "titre-sejour-salarie",
+      "answerable": true
+    },
+    {
+      "id": "q15",
+      "question": "Titre de séjour yenileme için ne kadar ücret ödenir?",
+      "expected_topic": "titre-sejour-salarie",
+      "answerable": true
+    },
+    {
+      "id": "q16",
+      "question": "Qu'est-ce que la complémentaire santé solidaire (CSS) ?",
+      "expected_topic": "mutuelle-complementaire",
+      "answerable": true
+    },
+    {
+      "id": "q17",
+      "question": "Öğrenciler için ücretsiz sağlık sigortası tamamlayıcısı var mı?",
+      "expected_topic": "mutuelle-complementaire",
+      "answerable": true
+    },
+    {
+      "id": "q18",
+      "question": "Comment récupérer ma caution de loyer ?",
+      "expected_topic": null,
+      "answerable": false
+    },
+    {
+      "id": "q19",
+      "question": "Comment contester un avis d'expulsion locative ?",
+      "expected_topic": null,
+      "answerable": false
+    },
+    {
+      "id": "q20",
+      "question": "Fransa'da gelir vergisi beyannamesi nasıl verilir?",
+      "expected_topic": null,
+      "answerable": false
+    }
+  ]
+}
