@@ -52,6 +52,20 @@ def is_correct_refusal(response: RagResponse) -> bool:
     return not has_citations(response.answer) and len(response.sources) == 0
 
 
+def _ask_with_retry(question: str, top_k: int, retries: int = 3) -> RagResponse:
+    """429 rate-limit hatalarında üstel geri-çekilme ile yeniden dener."""
+    delay = 5.0
+    for attempt in range(retries):
+        try:
+            return ask(question, top_k=top_k)
+        except RuntimeError as exc:
+            if "429" in str(exc) and attempt < retries - 1:
+                time.sleep(delay)
+                delay *= 2
+                continue
+            raise
+
+
 def _mock_ask(question: str, **kwargs) -> RagResponse:
     """
     --dry-run modu: gerçek Mistral çağrısı yapmadan retrieval sonucunu döndürür.
@@ -86,7 +100,7 @@ def run(dry_run: bool = False, top_k: int = 5) -> dict:
             if dry_run:
                 response = _mock_ask(q["question"], top_k=top_k)
             else:
-                response = ask(q["question"], top_k=top_k)
+                response = _ask_with_retry(q["question"], top_k=top_k)
         except Exception as exc:
             details.append({
                 "id": q["id"], "answerable": q["answerable"],
