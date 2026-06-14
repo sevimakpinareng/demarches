@@ -40,12 +40,14 @@ def _get_client() -> Mistral:
     return Mistral(api_key=api_key, timeout_ms=TIMEOUT * 1000)
 
 
-def generate(prompt: str) -> str:
+def generate(prompt: str, system_prompt: str | None = None) -> str:
     """
     Mistral'a bir prompt gönderir ve yanıt metnini döndürür.
 
     Args:
-        prompt: Sistem + kullanıcı mesajlarını içeren tam prompt metni.
+        prompt:        Kullanıcı mesajı (kaynaklar + soru).
+        system_prompt: Opsiyonel sistem mesajı (davranış kuralları).
+                       Mistral'da kural zorlama için 'user' rolünden etkilidir.
 
     Returns:
         Modelin ürettiği yanıt string'i.
@@ -56,10 +58,15 @@ def generate(prompt: str) -> str:
     """
     client = _get_client()
 
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+
     try:
         response = client.chat.complete(
             model=MODEL,
-            messages=[{"role": "user", "content": prompt}],
+            messages=messages,
         )
         return response.choices[0].message.content
 
