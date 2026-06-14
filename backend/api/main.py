@@ -1,12 +1,77 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+from rag.rag_pipeline import RagResponse, ask
 
 app = FastAPI(
     title="Démarches API",
     description="Fransa'daki idari işlemler için RAG tabanlı asistan",
-    version="0.1.0",
+    version="0.2.0",
 )
 
+
+# --- Şemalar ---------------------------------------------------------------
+
+class AskRequest(BaseModel):
+    question: str = Field(..., min_length=1, max_length=1000)
+    top_k: int = Field(default=5, ge=1, le=20)
+
+
+class SourceOut(BaseModel):
+    title: str
+    url: str
+
+
+class RetrievedChunkOut(BaseModel):
+    chunk_id: str
+    text: str
+    source_url: str
+    title: str
+    category: str
+    score: float
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: list[SourceOut]
+    retrieved: list[RetrievedChunkOut]
+
+
+# --- Endpoint'ler ----------------------------------------------------------
 
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask_endpoint(body: AskRequest):
+    """
+    Kullanıcının sorusunu RAG pipeline'ından geçirir.
+
+    - Qdrant'tan en alakalı top_k chunk'ı getirir.
+    - Mistral'a kaynağa-sadık prompt gönderir.
+    - Cevap + tekrarsız kaynak listesi + ham retrieval sonuçları döndürür.
+    """
+    try:
+        result: RagResponse = ask(body.question, top_k=body.top_k)
+    except EnvironmentError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+    return AskResponse(
+        answer=result.answer,
+        sources=[SourceOut(title=s.title, url=s.url) for s in result.sources],
+        retrieved=[
+            RetrievedChunkOut(
+                chunk_id=r.chunk_id,
+                text=r.text,
+                source_url=r.source_url,
+                title=r.title,
+                category=r.category,
+                score=r.score,
+            )
+            for r in result.retrieved
+        ],
+    )
