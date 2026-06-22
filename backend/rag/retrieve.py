@@ -23,6 +23,8 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
 from rag.embed import embed_query
 from rag.index import COLLECTION, get_client
 
@@ -59,12 +61,18 @@ def retrieve(query: str, top_k: int = TOP_K) -> list[SearchResult]:
     vector = embed_query(query)
     client = get_client()
 
-    hits = client.query_points(
-        collection_name=COLLECTION,
-        query=vector,
-        limit=top_k,
-        with_payload=True,
-    ).points
+    try:
+        hits = client.query_points(
+            collection_name=COLLECTION,
+            query=vector,
+            limit=top_k,
+            with_payload=True,
+        ).points
+    except (ResponseHandlingException, UnexpectedResponse) as exc:
+        raise ConnectionError(
+            "Vektör veritabanına ulaşılamıyor. "
+            "Servis şu an kullanılamıyor, lütfen daha sonra tekrar deneyin."
+        ) from exc
 
     results = []
     for hit in hits:

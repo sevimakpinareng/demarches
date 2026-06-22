@@ -57,6 +57,8 @@ def ask_endpoint(body: AskRequest):
         result: RagResponse = ask(body.question, top_k=body.top_k)
     except EnvironmentError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
+    except ConnectionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 
