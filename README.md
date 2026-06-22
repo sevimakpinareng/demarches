@@ -9,7 +9,7 @@ idari konularda resmi kaynaklara dayalı, kaynak gösteren bir RAG asistanı.
 - **Vektör Veritabanı:** Qdrant
 - **İlişkisel Veritabanı:** PostgreSQL
 - **LLM:** Mistral AI *(sonraki haftalarda)*
-- **Frontend:** *(sonraki haftalarda)*
+- **Frontend:** Next.js 16 + TypeScript + Tailwind CSS
 
 ## Proje Yapısı
 
@@ -20,7 +20,7 @@ backend/
   rag/         → Retrieval ve generation (sonraki hafta)
   eval/        → Değerlendirme (sonraki hafta)
   tests/       → Testler
-frontend/      → Kullanıcı arayüzü (sonraki hafta)
+frontend/      → Next.js sohbet arayüzü (TypeScript + Tailwind)
 ```
 
 ## Kurulum
@@ -46,6 +46,20 @@ pip install -r requirements.txt
 ```bash
 docker-compose up -d
 ```
+
+### 4. Frontend
+
+```bash
+cd frontend
+cp .env.example .env.local
+# İstersen .env.local içinde NEXT_PUBLIC_API_URL'yi düzenle
+npm install
+npm run dev
+# → http://localhost:3000
+```
+
+`NEXT_PUBLIC_API_URL` varsayılan olarak `http://localhost:8001`'e işaret eder.
+Backend farklı bir adreste çalışıyorsa `.env.local` dosyasını güncelle.
 
 ## Haftalık Plan
 
