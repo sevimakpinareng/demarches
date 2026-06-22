@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from rag.rag_pipeline import RagResponse, ask
@@ -7,6 +8,13 @@ app = FastAPI(
     title="Démarches API",
     description="Fransa'daki idari işlemler için RAG tabanlı asistan",
     version="0.2.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["POST", "GET"],
+    allow_headers=["Content-Type"],
 )
 
 
