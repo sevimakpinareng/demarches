@@ -1,69 +1,173 @@
-# Démarches — Fransa İdari İşlemler Asistanı
+# Démarches — Fransa'daki idari işlemler için kaynağa-sadık RAG asistanı
 
-Fransa'ya gelen kişilere titre de séjour, sécurité sociale, CAF ve diğer
-idari konularda resmi kaynaklara dayalı, kaynak gösteren bir RAG asistanı.
+Fransa'ya gelen kişilerin sécurité sociale, carte Vitale, CAF ve titre de séjour
+gibi bürokratik süreçlerde doğru ve kaynağa dayalı bilgiye hızla ulaşmasını sağlar.
+
+<!-- [DEMO LİNKİ] -->
+<!-- [DEMO GIF] -->
+
+---
+
+## Neden bu proje?
+
+Fransa'da idari işlemler; dağınık, çelişkili ve çoğu zaman Fransızca bilgisi
+gerektiren bir labirent. Mevcut yapay zekâ araçları bu boşluğu doldurmaya
+çalışırken sık sık uydurur. Bu asistanın farkı: **bilmediğinde dürüstçe
+"elimde resmi kaynak yok" demesi**. Her cevap yalnızca service-public.fr ve
+ameli.fr gibi resmi kurumların belgelerine dayanır; corpus'ta olmayan bir soruya
+kaynak göstermez.
+
+---
+
+## Özellikler
+
+- **Resmi kaynaklara dayalı cevaplar** — corpus service-public.fr, ameli.fr ve
+  ilgili kurumların belgelerinden oluşuyor
+- **Inline kaynak gösterimi** — model cevabında `[N]` ile atıf yaptığı
+  kaynakları ayrı bir liste olarak döndürüyor; atıf yapmadığı kaynakları
+  göstermiyor
+- **Uydurmuyor, reddediyor** — corpus dışı sorularda model kaynaksız cevap
+  vermek yerine açıkça "resmi kaynak yok" diyor (`refusal_rate: 100%`)
+- **Çok dilli retrieval** — multilingual-e5-base sayesinde Fransızca ve Türkçe
+  sorular aynı corpus'tan doğru chunk'ları buluyor
+- **FR / EN arayüz** — başlık, buton ve notlar için dil geçişi; cevap dili
+  sorunun diline göre backend'de belirleniyor
+- **Otomatik değerlendirme** — retrieval ve faithfulness eval altyapısı mevcut
+
+---
+
+## Değerlendirme Sonuçları
+
+Gerçek Mistral çalıştırmasından elde edilen sonuçlar (2026-06-15):
+
+| Metrik | Değer | Açıklama |
+|--------|------:|----------|
+| hit\_rate@5 | **100.0%** | 17 soruda doğru chunk top-5'te |
+| top1\_accuracy | **94.1%** | En yakın chunk doğru kaynak |
+| grounded\_rate | **76.5%** | Cevaplarda `[N]` atıfı + dolu sources |
+| refusal\_rate | **100.0%** | 3 corpus-dışı sorunun tamamı reddedildi |
+| overall\_faithfulness | **80.0%** | Grounded + refused toplam oranı |
+
+> **Not:** `grounded_rate` bir **vekil metriktir** — modelin cevabında `[N]`
+> atıf formatını kullanıp kullanmadığını ölçer, içerik doğruluğunu garantilemez.
+> Gerçek anlamda halüsinasyon tespiti için insan değerlendirmesi veya
+> LLM-as-judge gerekir. Bu skor, davranışsal tutarlılığın hızlı bir göstergesidir.
+
+---
+
+## Mimari
+
+```
+Kullanıcı sorusu
+      │
+      ▼
+  Embedding          intfloat/multilingual-e5-base (768 boyut)
+      │
+      ▼
+Qdrant retrieval     cosine benzerliği, top-k=5 chunk
+      │
+      ▼
+Kaynağa-sadık prompt sistem + kullanıcı mesajı; kaynak yoksa red talimatı
+      │
+      ▼
+  Mistral API        mistral-small-latest
+      │
+      ▼
+/ask yanıtı          { answer, sources, retrieved }
+      │
+      ▼
+Next.js frontend     cevap balonu + kaynak kartları (veya red notu)
+```
+
+**Sadakat mekanizması:** Prompt, modeli yalnızca getirilen chunk'lara
+dayanmaya ve `[N]` formatıyla inline atıf yapmaya zorlar. Atıf yapılmayan
+kaynaklar response'a eklenmez. Corpus dışı sorularda model atıf yapmaz →
+`sources: []` → frontend amber uyarı gösterir.
+
+---
 
 ## Teknoloji Yığını
 
-- **Backend:** Python 3.11 + FastAPI
-- **Vektör Veritabanı:** Qdrant
-- **İlişkisel Veritabanı:** PostgreSQL
-- **LLM:** Mistral AI *(sonraki haftalarda)*
-- **Frontend:** Next.js 16 + TypeScript + Tailwind CSS
+| Katman | Teknoloji |
+|--------|-----------|
+| Backend | Python · FastAPI · Uvicorn |
+| Vektör DB | Qdrant |
+| LLM | Mistral AI (`mistral-small-latest`) |
+| Embedding | `intfloat/multilingual-e5-base` (sentence-transformers) |
+| Frontend | Next.js 16 · TypeScript · Tailwind CSS |
+| Altyapı | Docker Compose (Qdrant + PostgreSQL) |
+| Test | pytest |
+
+---
 
 ## Proje Yapısı
 
 ```
-backend/
-  api/         → FastAPI endpoint'leri
-  ingestion/   → Belge çekme, temizleme ve chunking
-  rag/         → Retrieval ve generation (sonraki hafta)
-  eval/        → Değerlendirme (sonraki hafta)
-  tests/       → Testler
-frontend/      → Next.js sohbet arayüzü (TypeScript + Tailwind)
+Démarches/
+├── backend/
+│   ├── api/          FastAPI endpoint'leri (/ask, /health)
+│   ├── ingestion/    Belge çekme (fetch), bölümleme (chunk), corpus JSON
+│   ├── rag/          embed · retrieve · generate · prompt · pipeline
+│   ├── eval/         Retrieval ve faithfulness değerlendirme scriptleri
+│   └── tests/        pytest test dosyaları
+├── frontend/         Next.js 16 sohbet arayüzü
+└── docker-compose.yml
 ```
 
+---
+
 ## Kurulum
+
+Uygulamanın çalışması için **Qdrant + backend + frontend** üçünün aynı anda
+ayakta olması gerekir.
 
 ### 1. Ortam Değişkenleri
 
 ```bash
 cp .env.example .env
-# .env dosyasını düzenle
+# MISTRAL_API_KEY değerini ekle
 ```
 
-### 2. Python Sanal Ortamı
+### 2. Python Ortamı
 
 ```bash
 cd backend
 python3.11 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 3. Docker Servisleri
+### 3. Docker Servisleri (Qdrant + PostgreSQL)
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
-### 4. Frontend
+### 4. Vektör İndeksi
+
+İlk kurulumda embedding'ler Qdrant'a yüklenmesi gerekir:
+
+```bash
+# backend/ dizininde, venv aktifken:
+python -m rag.index
+# → "Tamamlandı. Qdrant'taki toplam nokta sayısı: 152"
+```
+
+### 5. Backend
+
+```bash
+# backend/ dizininde:
+uvicorn api.main:app --port 8001
+```
+
+Doğrulama: `curl http://localhost:8001/health` → `{"status":"ok"}`
+
+### 6. Frontend
 
 ```bash
 cd frontend
-cp .env.example .env.local
-# İstersen .env.local içinde NEXT_PUBLIC_API_URL'yi düzenle
+cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:8001
 npm install
 npm run dev
 # → http://localhost:3000
 ```
-
-`NEXT_PUBLIC_API_URL` varsayılan olarak `http://localhost:8001`'e işaret eder.
-Backend farklı bir adreste çalışıyorsa `.env.local` dosyasını güncelle.
-
-## Haftalık Plan
-
-- [x] Hafta 1: Proje iskeleti, Docker, veri toplama ve chunking
-- [ ] Hafta 2: Embedding + Qdrant ingestion + retrieval
-- [ ] Hafta 3: Mistral entegrasyonu + API endpoint'leri
-- [ ] Hafta 4: Frontend + değerlendirme
