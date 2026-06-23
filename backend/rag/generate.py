@@ -81,3 +81,41 @@ def generate(prompt: str, system_prompt: str | None = None) -> str:
     except Exception as exc:
         # Timeout ve diğer ağ hataları
         raise RuntimeError(f"Mistral isteği başarısız: {exc}") from exc
+
+
+def generate_stream(prompt: str, system_prompt: str | None = None):
+    """
+    Mistral streaming API: token token yield eden generator.
+    Mevcut generate() dokunulmadan korunur; bu fonksiyon paralel bir yol.
+
+    Yields:
+        str — her gelende bir metin parçası (delta content)
+
+    Raises:
+        EnvironmentError: API anahtarı eksik.
+        RuntimeError:     401 / 429 / timeout / ağ hatası.
+    """
+    client = _get_client()
+
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+
+    try:
+        with client.chat.stream(model=MODEL, messages=messages) as stream:
+            for event in stream:
+                delta = event.data.choices[0].delta.content
+                if delta:
+                    yield delta
+
+    except SDKError as exc:
+        status = getattr(exc, "status_code", None)
+        if status == 401:
+            raise RuntimeError("Mistral API anahtarı geçersiz (401 Unauthorized).") from exc
+        if status == 429:
+            raise RuntimeError("Mistral API rate limit aşıldı (429). Kısa süre bekle.") from exc
+        raise RuntimeError(f"Mistral streaming hatası ({status}): {exc}") from exc
+
+    except Exception as exc:
+        raise RuntimeError(f"Mistral streaming isteği başarısız: {exc}") from exc
