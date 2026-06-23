@@ -1,8 +1,11 @@
+import json
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from rag.rag_pipeline import RagResponse, ask
+from rag.rag_pipeline import RagResponse, ask, ask_stream
 
 app = FastAPI(
     title="Démarches API",
@@ -84,4 +87,56 @@ def ask_endpoint(body: AskRequest):
             )
             for r in result.retrieved
         ],
+    )
+
+
+@app.post("/ask/stream")
+def ask_stream_endpoint(body: AskRequest):
+    """
+    Kullanıcının sorusunu SSE (Server-Sent Events) ile streaming olarak yanıtlar.
+
+    Event tipleri:
+        {"type": "token",  "content": "..."}          — metin parçası
+        {"type": "done",   "sources": [...], "retrieved": [...]}  — akış sonu
+        {"type": "error",  "detail":  "..."}           — hata
+    """
+    def event_generator():
+        try:
+            for item in ask_stream(body.question, top_k=body.top_k):
+                if isinstance(item, str):
+                    payload = json.dumps({"type": "token", "content": item}, ensure_ascii=False)
+                elif isinstance(item, RagResponse):
+                    payload = json.dumps(
+                        {
+                            "type": "done",
+                            "sources": [{"title": s.title, "url": s.url} for s in item.sources],
+                            "retrieved": [
+                                {
+                                    "chunk_id": r.chunk_id,
+                                    "text": r.text,
+                                    "source_url": r.source_url,
+                                    "title": r.title,
+                                    "category": r.category,
+                                    "score": r.score,
+                                }
+                                for r in item.retrieved
+                            ],
+                        },
+                        ensure_ascii=False,
+                    )
+                else:
+                    continue
+                yield f"data: {payload}\n\n"
+
+        except (EnvironmentError, ConnectionError) as exc:
+            payload = json.dumps({"type": "error", "detail": str(exc)}, ensure_ascii=False)
+            yield f"data: {payload}\n\n"
+        except RuntimeError as exc:
+            payload = json.dumps({"type": "error", "detail": str(exc)}, ensure_ascii=False)
+            yield f"data: {payload}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
