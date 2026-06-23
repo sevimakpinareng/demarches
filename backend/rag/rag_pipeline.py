@@ -14,7 +14,7 @@ Config (.env'den):
 import re
 from dataclasses import dataclass
 
-from rag.generate import generate
+from rag.generate import generate, generate_stream
 from rag.prompt import build_prompt
 from rag.retrieve import SearchResult, retrieve
 
@@ -77,5 +77,36 @@ def ask(question: str, top_k: int | None = None) -> RagResponse:
     return RagResponse(
         answer=answer,
         sources=_cited_sources(answer, chunks),
+        retrieved=chunks,
+    )
+
+
+def ask_stream(question: str, top_k: int | None = None):
+    """
+    Streaming RAG pipeline: önce str token'lar, en son RagResponse yield eder.
+    Mevcut ask() dokunulmadan korunur; bu fonksiyon paralel bir yol.
+
+    Yields:
+        str        — Mistral'dan gelen metin parçaları (token akışı)
+        RagResponse — Tüm token'lar bittikten sonra son eleman olarak
+
+    Raises:
+        ConnectionError:  Qdrant bağlanamıyor.
+        EnvironmentError: API anahtarı eksik.
+        RuntimeError:     Mistral API hatası.
+    """
+    kwargs = {"top_k": top_k} if top_k is not None else {}
+    chunks = retrieve(question, **kwargs)
+
+    system_prompt, user_prompt = build_prompt(question, chunks)
+
+    full_answer = ""
+    for token in generate_stream(user_prompt, system_prompt=system_prompt):
+        full_answer += token
+        yield token
+
+    yield RagResponse(
+        answer=full_answer,
+        sources=_cited_sources(full_answer, chunks),
         retrieved=chunks,
     )
