@@ -35,3 +35,7 @@ Thumbs.db
 
 # Docker
 *.log
+
+# Video / ham medya (assets/demo.gif commit edilir, ham video edilmez)
+*.mov
+*.mp4
