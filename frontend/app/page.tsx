@@ -9,21 +9,21 @@ type Lang = 'fr' | 'en'
 const t = {
   fr: {
     brand: 'Démarches',
-    brandSub: 'Resmi kaynaklara dayalı idari işlem asistanı',
-    heading: 'Bir idari işlem hakkında sorun',
+    brandSub: 'Assistant pour vos démarches administratives, fondé sur des sources officielles',
+    heading: 'Posez une question sur une démarche',
     subheading:
-      'Sağlık sigortası, oturum izni, CAF veya banka hesabı — yanıtlar yalnızca resmi kaynaklara dayanır.',
-    placeholder: 'Sorunuzu yazın…',
-    send: 'Sor',
-    scanning: 'Resmi kaynaklar taranıyor…',
-    errorService: 'Servis şu an kullanılamıyor. Lütfen daha sonra tekrar deneyin.',
-    errorNetwork: 'Sunucuya ulaşılamıyor. Bağlantınızı kontrol edin.',
-    sourcesLabel: 'Kaynaklar',
-    noSourceTitle: 'Bu konuda elimde resmi kaynak bulunmuyor.',
+      "Assurance maladie, titre de séjour, CAF ou compte bancaire — les réponses s'appuient uniquement sur des sources officielles.",
+    placeholder: 'Saisissez votre question…',
+    send: 'Demander',
+    scanning: 'Analyse des sources officielles…',
+    errorService: 'Le service est temporairement indisponible. Veuillez réessayer plus tard.',
+    errorNetwork: 'Impossible de joindre le serveur. Vérifiez votre connexion.',
+    sourcesLabel: 'Sources',
+    noSourceTitle: 'Aucune source officielle trouvée pour ce sujet.',
     noSourceBody:
-      'Démarches yalnızca doğrulanmış resmi kaynaklara (service-public.fr, ameli.fr, CAF, préfecture) dayanarak yanıt verir. Bu soru bu kaynakların kapsamı dışında olduğu için güvenilir bir yanıt veremiyorum.',
+      "Démarches répond uniquement à partir de sources officielles vérifiées (service-public.fr, ameli.fr, CAF, préfecture). Cette question sort du champ de ces sources, je ne peux donc pas fournir de réponse fiable.",
     noSourceSuggest:
-      'Sağlık sigortası, oturum izni, CAF veya banka hesabı gibi idari bir konuyu sormayı deneyebilirsiniz.',
+      "Vous pouvez poser une question sur l'assurance maladie, le titre de séjour, la CAF ou l'ouverture d'un compte bancaire.",
   },
   en: {
     brand: 'Démarches',
