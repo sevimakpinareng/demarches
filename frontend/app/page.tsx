@@ -54,6 +54,7 @@ interface Source {
 type UIState =
   | { kind: 'idle' }
   | { kind: 'loading'; submitted: string }
+  | { kind: 'streaming'; submitted: string; text: string }
   | { kind: 'answer'; submitted: string; text: string; sources: Source[] }
   | { kind: 'error'; submitted: string; message: string }
 
@@ -85,26 +86,60 @@ export default function Page() {
 
   async function ask() {
     const q = question.trim()
-    if (!q || ui.kind === 'loading') return
+    if (!q || ui.kind === 'loading' || ui.kind === 'streaming') return
     setUi({ kind: 'loading', submitted: q })
+
     try {
-      const res = await fetch(`${API_URL}/ask`, {
+      const res = await fetch(`${API_URL}/ask/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: q }),
       })
-      if (!res.ok) {
+
+      if (!res.ok || !res.body) {
         setUi({ kind: 'error', submitted: q, message: labels.errorService })
         return
       }
-      const data = await res.json()
-      setUi({ kind: 'answer', submitted: q, text: data.answer, sources: data.sources ?? [] })
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let streamingText = ''
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        buffer += decoder.decode(value, { stream: true })
+        const lines = buffer.split('\n')
+        buffer = lines.pop() ?? ''
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue
+          const raw = line.slice(6).trim()
+          if (!raw) continue
+
+          try {
+            const event = JSON.parse(raw)
+            if (event.type === 'token') {
+              streamingText += event.content
+              setUi({ kind: 'streaming', submitted: q, text: streamingText })
+            } else if (event.type === 'done') {
+              setUi({ kind: 'answer', submitted: q, text: streamingText, sources: event.sources ?? [] })
+            } else if (event.type === 'error') {
+              setUi({ kind: 'error', submitted: q, message: event.detail || labels.errorService })
+            }
+          } catch {
+            // malformed JSON — skip
+          }
+        }
+      }
     } catch {
       setUi({ kind: 'error', submitted: q, message: labels.errorNetwork })
     }
   }
 
-  const isLoading = ui.kind === 'loading'
+  const isLoading = ui.kind === 'loading' || ui.kind === 'streaming'
   const canSubmit = question.trim().length > 0 && !isLoading
 
   return (
@@ -258,7 +293,7 @@ export default function Page() {
                   <Avatar />
                   <div className="flex-1 min-w-0 space-y-4">
 
-                    {/* Loading dots */}
+                    {/* Loading dots — ilk token gelene kadar */}
                     {ui.kind === 'loading' && (
                       <div
                         className="flex items-center gap-3"
@@ -282,6 +317,25 @@ export default function Page() {
                         <span style={{ fontSize: 14, color: '#76819a' }}>
                           {labels.scanning}
                         </span>
+                      </div>
+                    )}
+
+                    {/* Streaming — metin büyüyor */}
+                    {ui.kind === 'streaming' && (
+                      <div
+                        style={{
+                          background: '#fff',
+                          border: '1px solid #eceff4',
+                          borderRadius: '4px 14px 14px 14px',
+                          padding: '20px 22px',
+                          fontSize: 15,
+                          lineHeight: 1.65,
+                          color: '#26324a',
+                          boxShadow: '0 1px 2px rgba(16,24,40,.03)',
+                          whiteSpace: 'pre-wrap',
+                        }}
+                      >
+                        {ui.text}
                       </div>
                     )}
 
