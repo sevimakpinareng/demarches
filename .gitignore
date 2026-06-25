@@ -39,3 +39,6 @@ Thumbs.db
 # Video / ham medya (assets/demo.gif commit edilir, ham video edilmez)
 *.mov
 *.mp4
+
+# Tasarım referans dosyası (üretim/yayın değil)
+design-reference.html
