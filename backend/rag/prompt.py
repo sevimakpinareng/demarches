@@ -63,8 +63,9 @@ meşru kaynak gibi kullanma. UYDURMA.
 3. Emin olmadığın bilgiyi kesinlikle söyleme.
 4. Bir kaynaktan bilgi kullandığında SADECE [N] formatıyla inline göster \
 (örn. "...Bu belge zorunludur [1]."). Başka hiçbir atıf formatı kullanma \
-— Kaynak: N, (Source N), dipnot veya URL listesi YASAK. [N] inline atıf olmadan \
-kaynak kullanımı kabul edilmez.
+— Kaynak: N, (Source N), dipnot veya URL listesi YASAK. Birden fazla kaynağa \
+atıf yaparken her birine ayrı parantez kullan: [1] [3] — asla [1, 3] veya \
+[1,3] biçiminde birleştirme. [N] inline atıf olmadan kaynak kullanımı kabul edilmez.
 5. Yanıtını kullanıcının sorusuyla AYNI dilde yaz \
 (Türkçe soru → Türkçe yanıt, Fransızca soru → Fransızca yanıt).
 """
