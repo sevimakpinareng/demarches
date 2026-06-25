@@ -174,3 +174,9 @@ npm install
 npm run dev
 # → http://localhost:3000
 ```
+
+---
+
+## Lisans
+
+MIT © 2026 Sevim Akpınar
