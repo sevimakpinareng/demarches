@@ -6,8 +6,7 @@ Fransa'ya gelen kişilerin sécurité sociale, carte Vitale, CAF ve titre de sé
 gibi bürokratik süreçlerde doğru ve kaynağa dayalı bilgiye hızla ulaşmasını sağlar.
 
 <!-- [DEMO LİNKİ] -->
-
-![Démarches demo](assets/demo.gif)
+<!-- [DEMO GIF buraya] -->
 
 ---
 
