@@ -1,6 +1,6 @@
 # Démarches — Fransa'daki idari işlemler için kaynağa-sadık RAG asistanı
 
-![CI](https://github.com/<KULLANICI>/<REPO>/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/sevimakpinareng/demarches/actions/workflows/ci.yml/badge.svg)](https://github.com/sevimakpinareng/demarches/actions/workflows/ci.yml)
 
 Fransa'ya gelen kişilerin sécurité sociale, carte Vitale, CAF ve titre de séjour
 gibi bürokratik süreçlerde doğru ve kaynağa dayalı bilgiye hızla ulaşmasını sağlar.
