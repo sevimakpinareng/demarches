@@ -1,137 +1,137 @@
-# Démarches — Fransa'daki idari işlemler için kaynağa-sadık RAG asistanı
+# Démarches — Source-faithful RAG assistant for French administrative procedures
 
-[![CI](https://github.com/sevimakpinareng/demarches/actions/workflows/ci.yml/badge.svg)](https://github.com/sevimakpinareng/demarches/actions/workflows/ci.yml)
+🇬🇧 English | 🇹🇷 [Türkçe](README.tr.md)
 
-Fransa'ya gelen kişilerin sécurité sociale, carte Vitale, CAF ve titre de séjour
-gibi bürokratik süreçlerde doğru ve kaynağa dayalı bilgiye hızla ulaşmasını sağlar.
+[![CI](https://github.com/sevimakpinareng/demarches/actions/workflows/ci.yml/badge.svg)](https://github.com/sevimakpinareng/demarches/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-<!-- [DEMO LİNKİ] -->
+Helps people arriving in France quickly access accurate, source-grounded answers about
+bureaucratic processes such as sécurité sociale, carte Vitale, CAF, and titre de séjour.
 
 ![Démarches demo](assets/demo.gif)
 
 ---
 
-## Neden bu proje?
+## Why this project?
 
-Fransa'da idari işlemler; dağınık, çelişkili ve çoğu zaman Fransızca bilgisi
-gerektiren bir labirent. Mevcut yapay zekâ araçları bu boşluğu doldurmaya
-çalışırken sık sık uydurur. Bu asistanın farkı: **bilmediğinde dürüstçe
-"elimde resmi kaynak yok" demesi**. Her cevap yalnızca service-public.fr ve
-ameli.fr gibi resmi kurumların belgelerine dayanır; corpus'ta olmayan bir soruya
-kaynak göstermez.
-
----
-
-## Özellikler
-
-- **Resmi kaynaklara dayalı cevaplar** — corpus service-public.fr, ameli.fr ve
-  ilgili kurumların belgelerinden oluşuyor
-- **Inline kaynak gösterimi** — model cevabında `[N]` ile atıf yaptığı
-  kaynakları ayrı bir liste olarak döndürüyor; atıf yapmadığı kaynakları
-  göstermiyor
-- **Uydurmuyor, reddediyor** — corpus dışı sorularda model kaynaksız cevap
-  vermek yerine açıkça "resmi kaynak yok" diyor (`refusal_rate: 100%`)
-- **Çok dilli retrieval** — multilingual-e5-base sayesinde Fransızca ve Türkçe
-  sorular aynı corpus'tan doğru chunk'ları buluyor
-- **FR / EN arayüz** — başlık, buton ve notlar için dil geçişi; cevap dili
-  sorunun diline göre backend'de belirleniyor
-- **Otomatik değerlendirme** — retrieval ve faithfulness eval altyapısı mevcut
+Administrative procedures in France are fragmented, contradictory, and usually require
+French fluency to navigate. Existing AI tools try to fill this gap but frequently
+hallucinate. What makes this assistant different: **when it doesn't know, it honestly
+says "I have no official source for that"**. Every answer is grounded exclusively in
+official documents from service-public.fr and ameli.fr; if a question falls outside the
+corpus, it returns no sources rather than inventing them.
 
 ---
 
-## Değerlendirme Sonuçları
+## Features
 
-Gerçek Mistral çalıştırmasından elde edilen sonuçlar (2026-06-15):
-
-| Metrik | Değer | Açıklama |
-|--------|------:|----------|
-| hit\_rate@5 | **100.0%** | 17 soruda doğru chunk top-5'te |
-| top1\_accuracy | **94.1%** | En yakın chunk doğru kaynak |
-| grounded\_rate | **76.5%** | Cevaplarda `[N]` atıfı + dolu sources |
-| refusal\_rate | **100.0%** | 3 corpus-dışı sorunun tamamı reddedildi |
-| overall\_faithfulness | **80.0%** | Grounded + refused toplam oranı |
-
-> **Not:** `grounded_rate` bir **vekil metriktir** — modelin cevabında `[N]`
-> atıf formatını kullanıp kullanmadığını ölçer, içerik doğruluğunu garantilemez.
-> Gerçek anlamda halüsinasyon tespiti için insan değerlendirmesi veya
-> LLM-as-judge gerekir. Bu skor, davranışsal tutarlılığın hızlı bir göstergesidir.
+- **Official-source answers** — corpus built from service-public.fr, ameli.fr, and
+  related government documents
+- **Inline citation display** — the model cites sources with `[N]` markers in its
+  answer; only cited sources are returned, never uncited ones
+- **Refuses to hallucinate** — for out-of-corpus questions the model explicitly says
+  "no official source available" instead of guessing (`refusal_rate: 100%`)
+- **Multilingual retrieval** — multilingual-e5-base retrieves correct chunks from the
+  same corpus for both French and Turkish queries
+- **FR / EN interface** — language toggle for UI labels; answer language follows the
+  question language (determined on the backend)
+- **Automated evaluation** — retrieval and faithfulness eval pipeline included
 
 ---
 
-## Mimari
+## Evaluation Results
+
+Results from a real Mistral run (2026-06-15):
+
+| Metric | Value | Description |
+|--------|------:|-------------|
+| hit\_rate@5 | **100.0%** | Correct chunk in top-5 for all 17 questions |
+| top1\_accuracy | **94.1%** | Closest chunk is the correct source |
+| grounded\_rate | **76.5%** | Answers contain `[N]` citation + non-empty sources |
+| refusal\_rate | **100.0%** | All 3 out-of-corpus questions correctly refused |
+| overall\_faithfulness | **80.0%** | Combined grounded + refused rate |
+
+> **Note:** `grounded_rate` is a **proxy metric** — it measures whether the model uses
+> the `[N]` citation format, not whether the content is factually accurate. True
+> hallucination detection requires human evaluation or an LLM-as-judge approach. This
+> score is a fast indicator of behavioral consistency.
+
+---
+
+## Architecture
+
+A user query flows through the Next.js chat UI → FastAPI (`/ask/stream`) → Qdrant vector search (top-k=5) → Mistral LLM generation, with the model citing only retrieved official sources inline.
 
 ```
-Kullanıcı sorusu
+User question
       │
       ▼
-  Embedding          intfloat/multilingual-e5-base (768 boyut)
+  Embedding          intfloat/multilingual-e5-base (768 dims)
       │
       ▼
-Qdrant retrieval     cosine benzerliği, top-k=5 chunk
+Qdrant retrieval     cosine similarity, top-k=5 chunks
       │
       ▼
-Kaynağa-sadık prompt sistem + kullanıcı mesajı; kaynak yoksa red talimatı
+Source-faithful prompt  system + user message; refusal instruction if no source
       │
       ▼
   Mistral API        mistral-small-latest
       │
       ▼
-/ask yanıtı          { answer, sources, retrieved }
+/ask response        { answer, sources, retrieved }
       │
       ▼
-Next.js frontend     cevap balonu + kaynak kartları (veya red notu)
+Next.js frontend     answer bubble + source cards (or refusal notice)
 ```
 
-**Sadakat mekanizması:** Prompt, modeli yalnızca getirilen chunk'lara
-dayanmaya ve `[N]` formatıyla inline atıf yapmaya zorlar. Atıf yapılmayan
-kaynaklar response'a eklenmez. Corpus dışı sorularda model atıf yapmaz →
-`sources: []` → frontend amber uyarı gösterir.
+**Faithfulness mechanism:** The prompt constrains the model to rely only on retrieved
+chunks and cite them inline with `[N]`. Uncited sources are never included in the
+response. For out-of-corpus questions the model makes no citations → `sources: []` →
+the frontend shows an amber refusal notice.
 
 ---
 
-## Teknoloji Yığını
+## Tech Stack
 
-| Katman | Teknoloji |
-|--------|-----------|
+| Layer | Technology |
+|-------|-----------|
 | Backend | Python · FastAPI · Uvicorn |
-| Vektör DB | Qdrant |
+| Vector DB | Qdrant |
 | LLM | Mistral AI (`mistral-small-latest`) |
 | Embedding | `intfloat/multilingual-e5-base` (sentence-transformers) |
 | Frontend | Next.js 16 · TypeScript · Tailwind CSS |
-| Altyapı | Docker Compose (Qdrant + PostgreSQL) |
-| Test | pytest |
+| Infrastructure | Docker Compose (Qdrant + PostgreSQL) |
+| Testing | pytest |
 
 ---
 
-## Proje Yapısı
+## Project Structure
 
 ```
 Démarches/
 ├── backend/
-│   ├── api/          FastAPI endpoint'leri (/ask, /health)
-│   ├── ingestion/    Belge çekme (fetch), bölümleme (chunk), corpus JSON
+│   ├── api/          FastAPI endpoints (/ask, /health)
+│   ├── ingestion/    Document fetching, chunking, corpus JSON
 │   ├── rag/          embed · retrieve · generate · prompt · pipeline
-│   ├── eval/         Retrieval ve faithfulness değerlendirme scriptleri
-│   └── tests/        pytest test dosyaları
-├── frontend/         Next.js 16 sohbet arayüzü
+│   ├── eval/         Retrieval and faithfulness evaluation scripts
+│   └── tests/        pytest test suite
+├── frontend/         Next.js 16 chat interface
 └── docker-compose.yml
 ```
 
 ---
 
-## Kurulum
+## Setup
 
-Uygulamanın çalışması için **Qdrant + backend + frontend** üçünün aynı anda
-ayakta olması gerekir.
+All three services — **Qdrant + backend + frontend** — must be running simultaneously.
 
-### 1. Ortam Değişkenleri
+### 1. Environment Variables
 
 ```bash
 cp .env.example .env
-# MISTRAL_API_KEY değerini ekle
+# Add your MISTRAL_API_KEY
 ```
 
-### 2. Python Ortamı
+### 2. Python Environment
 
 ```bash
 cd backend
@@ -140,30 +140,30 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 3. Docker Servisleri (Qdrant + PostgreSQL)
+### 3. Docker Services (Qdrant + PostgreSQL)
 
 ```bash
 docker compose up -d
 ```
 
-### 4. Vektör İndeksi
+### 4. Vector Index
 
-İlk kurulumda embedding'ler Qdrant'a yüklenmesi gerekir:
+On first run, embeddings must be loaded into Qdrant:
 
 ```bash
-# backend/ dizininde, venv aktifken:
+# Inside backend/, with venv active:
 python -m rag.index
-# → "Tamamlandı. Qdrant'taki toplam nokta sayısı: 152"
+# → "Done. Total points in Qdrant: 152"
 ```
 
 ### 5. Backend
 
 ```bash
-# backend/ dizininde:
+# Inside backend/:
 uvicorn api.main:app --port 8001
 ```
 
-Doğrulama: `curl http://localhost:8001/health` → `{"status":"ok"}`
+Verify: `curl http://localhost:8001/health` → `{"status":"ok"}`
 
 ### 6. Frontend
 
@@ -177,6 +177,6 @@ npm run dev
 
 ---
 
-## Lisans
+## License
 
 MIT © 2026 Sevim Akpınar

@@ -42,3 +42,9 @@ Thumbs.db
 
 # Tasarım referans dosyası (üretim/yayın değil)
 design-reference.html
+
+# AI araç talimat dosyaları
+CLAUDE.md
+AGENTS.md
+.codex/
+.cursor/
