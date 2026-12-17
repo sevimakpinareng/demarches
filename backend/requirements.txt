@@ -21,8 +21,8 @@ qdrant-client==1.12.1
 python-dotenv==1.0.1
 tenacity==9.0.0
 
-# LLM
-mistralai==1.2.5
+# LLM & embeddings (Google Gemini API — ücretsiz katman, kart gerekmez)
+google-genai==2.14.0
 
 # Testing
 pytest==8.3.4

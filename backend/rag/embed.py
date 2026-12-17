@@ -1,5 +1,5 @@
 """
-embed.py — Metin → embedding vektörü dönüşümü (Mistral embeddings API)
+embed.py — Metin → embedding vektörü dönüşümü (Google Gemini embeddings API)
 
 Modül olarak kullanım (index.py ve retrieve.py tarafından import edilir):
     from rag.embed import embed_passages, embed_query, embedding_dim
@@ -8,15 +8,18 @@ Standalone kullanım (chunks.json → embeddings.npy):
     python -m rag.embed
 
 Config (.env'den):
-    MISTRAL_API_KEY        (zorunlu — generate.py ile aynı anahtar)
-    EMBEDDING_MODEL        Mistral embedding modeli (varsayılan: mistral-embed)
+    GEMINI_API_KEY         (zorunlu — generate.py ile aynı anahtar)
+    EMBEDDING_MODEL        Gemini embedding modeli (varsayılan: gemini-embedding-001)
     EMBEDDING_BATCH_SIZE   Batch boyutu (varsayılan: 32)
 
-NOT: Bu modül önceden `sentence-transformers` (+ PyTorch) ile yerel bir model
-çalıştırıyordu. Render'ın ücretsiz planında (512MB RAM) bu model tek başına
-belleği aşıp servisi OOM-kill ediyordu — API çağrısı yapan bu sürüm hem daha
-hafif hem de ayrı bir Qdrant Cloud/GPU gerektirmiyor; tek bağımlılık zaten var
-olan MISTRAL_API_KEY.
+NOT: Bu modül önce yerel `sentence-transformers` (+ PyTorch), sonra Mistral'in
+embeddings API'sini kullandı. Mistral'in API tarafı ücretsiz değil (kart/ödeme
+yöntemi şartı var); Gemini'nin ücretsiz katmanı (Google AI Studio anahtarıyla)
+kart gerektirmeden kullanılabiliyor, bu yüzden geçiş yapıldı.
+
+gemini-embedding-001, 3072 boyutun dışındaki çıktılar için manuel L2
+normalizasyonu gerektirir (Google'ın kendi dokümantasyonunda belirtilen bir
+gereklilik) — bu modül bunu otomatik yapar.
 """
 
 import json
@@ -26,7 +29,8 @@ from pathlib import Path
 
 import numpy as np
 from dotenv import load_dotenv
-from mistralai import Mistral
+from google import genai
+from google.genai import types
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
@@ -34,9 +38,9 @@ log = logging.getLogger(__name__)
 
 # --- Config ------------------------------------------------------------
 
-MODEL_NAME = os.getenv("EMBEDDING_MODEL", "mistral-embed")
+MODEL_NAME = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
 BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
-VECTOR_DIM = 1024  # mistral-embed'in sabit çıktı boyutu
+VECTOR_DIM = 768  # Google'ın önerdiği boyutlardan biri (128-3072 arası seçilebilir)
 
 # Dosya yolları
 _CHUNKS_FILE = Path(__file__).parent.parent / "ingestion" / "chunks.json"
@@ -44,19 +48,20 @@ _EMBEDDINGS_FILE = Path(__file__).parent.parent / "ingestion" / "data" / "embedd
 
 # -----------------------------------------------------------------------
 
-_client: Mistral | None = None
+_client: genai.Client | None = None
 
 
-def _get_client() -> Mistral:
+def _get_client() -> genai.Client:
     global _client
     if _client is None:
-        api_key = os.getenv("MISTRAL_API_KEY", "")
+        api_key = os.getenv("GEMINI_API_KEY", "")
         if not api_key or api_key == "your_api_key_here":
             raise EnvironmentError(
-                "MISTRAL_API_KEY .env dosyasında tanımlı değil veya hâlâ placeholder. "
-                "Gerçek anahtarınızı ekleyin: https://console.mistral.ai"
+                "GEMINI_API_KEY .env dosyasında tanımlı değil veya hâlâ placeholder. "
+                "Ücretsiz bir anahtar alın (kredi kartı gerekmez): "
+                "https://aistudio.google.com/apikey"
             )
-        _client = Mistral(api_key=api_key)
+        _client = genai.Client(api_key=api_key)
     return _client
 
 
@@ -65,24 +70,42 @@ def embedding_dim() -> int:
     return VECTOR_DIM
 
 
-def _embed_batch(texts: list[str]) -> np.ndarray:
+def _normalize(vectors: np.ndarray) -> np.ndarray:
+    """
+    gemini-embedding-001, VECTOR_DIM != 3072 olduğunda normalize edilmemiş
+    vektör döndürür — Google'ın dokümantasyonu bu durumda manuel L2
+    normalizasyonu şart koşuyor (aksi halde kosinüs benzerliği bozulur).
+    """
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0  # sıfıra bölmeyi önle
+    return vectors / norms
+
+
+def _embed_batch(texts: list[str], task_type: str) -> np.ndarray:
     client = _get_client()
-    response = client.embeddings.create(model=MODEL_NAME, inputs=texts)
-    vectors = [item.embedding for item in response.data]
-    return np.array(vectors, dtype=np.float32)
+    response = client.models.embed_content(
+        model=MODEL_NAME,
+        contents=texts,
+        config=types.EmbedContentConfig(
+            task_type=task_type,
+            output_dimensionality=VECTOR_DIM,
+        ),
+    )
+    vectors = np.array([item.values for item in response.embeddings], dtype=np.float32)
+    return _normalize(vectors)
 
 
 def embed_passages(texts: list[str]) -> np.ndarray:
     """
     Belge/chunk metinleri için embedding üret, BATCH_SIZE'lık gruplar hâlinde
-    Mistral API'ye gönderir.
+    Gemini API'ye gönderir.
 
     Dönüş: shape (N, dim) float32 numpy dizisi
     """
     all_vectors = []
     for i in range(0, len(texts), BATCH_SIZE):
         batch = texts[i : i + BATCH_SIZE]
-        all_vectors.append(_embed_batch(batch))
+        all_vectors.append(_embed_batch(batch, task_type="RETRIEVAL_DOCUMENT"))
         log.info("Embedding: %d / %d", min(i + BATCH_SIZE, len(texts)), len(texts))
     return np.concatenate(all_vectors, axis=0)
 
@@ -92,7 +115,7 @@ def embed_query(text: str) -> list[float]:
     Tek bir arama sorgusu için embedding üret.
     Dönüş: Python list[float] (Qdrant client'ın beklediği format)
     """
-    return _embed_batch([text])[0].tolist()
+    return _embed_batch([text], task_type="RETRIEVAL_QUERY")[0].tolist()
 
 
 # --- Standalone: chunks.json → embeddings.npy -------------------------
