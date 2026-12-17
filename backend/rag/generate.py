@@ -24,11 +24,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 import cohere
-from cohere.errors import (
-    BadRequestError,
-    AuthenticationError,
-    RateLimitError,
-)
+from cohere.errors import BadRequestError, TooManyRequestsError
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
@@ -62,13 +58,13 @@ def _build_messages(prompt: str, system_prompt: str | None) -> list[dict]:
 
 
 def _handle_error(exc: Exception, context: str) -> RuntimeError:
-    if isinstance(exc, AuthenticationError):
-        return RuntimeError("Cohere API anahtarı geçersiz (401 Unauthorized).")
-    if isinstance(exc, RateLimitError):
+    status = getattr(exc, "status_code", None)
+    if isinstance(exc, TooManyRequestsError) or status == 429:
         return RuntimeError("Cohere API rate limit aşıldı (429). Kısa süre bekle.")
+    if status == 401 or status == 403:
+        return RuntimeError(f"Cohere API anahtarı geçersiz ({status}).")
     if isinstance(exc, BadRequestError):
         return RuntimeError(f"Cohere API geçersiz istek (400): {exc}")
-    status = getattr(exc, "status_code", None)
     if status is not None:
         return RuntimeError(f"Cohere API hatası ({status}): {exc}")
     return RuntimeError(f"Cohere {context} başarısız: {exc}")
