@@ -21,11 +21,23 @@ import threading
 
 log = logging.getLogger(__name__)
 
-_lock = threading.Lock()
+_thread_lock = threading.Lock()
 _started = False
+_index_lock = threading.Lock()
 
 
-def _run() -> None:
+def ensure_indexed_sync() -> int:
+    """
+    Qdrant koleksiyonunun dolu olduğundan emin olur; boşsa/kayıpsa çağıran
+    thread'i bloklayarak senkron şekilde yeniden indeksler ve son nokta
+    sayısını döndürür.
+
+    Hem uygulama açılışındaki arka plan thread'i (_run), hem de retrieve.py
+    bir sorgu sırasında koleksiyonun kaybolduğunu (demarches-qdrant kalıcı
+    disksiz çalıştığı için Render'ın ücretsiz planında ~15 dk hareketsizlik
+    sonrası spin-down olup sıfırlanabiliyor) fark ettiğinde çağırır. Eşzamanlı
+    çağrılarda ikinci bir gereksiz yeniden indekslemeyi önlemek için kilitli.
+    """
     from rag.embed import embed_passages
     from rag.index import (
         _CHUNKS_FILE,
@@ -36,18 +48,18 @@ def _run() -> None:
         upsert_batched,
     )
 
-    try:
+    with _index_lock:
         client = get_client()
         ensure_collection(client)
 
         existing = client.count(collection_name=COLLECTION).count
         if existing > 0:
             log.info("Qdrant koleksiyonu zaten dolu (%d nokta) — indeksleme atlandı.", existing)
-            return
+            return existing
 
         if not _CHUNKS_FILE.exists():
             log.error("chunks.json bulunamadı, otomatik indeksleme yapılamıyor: %s", _CHUNKS_FILE)
-            return
+            return 0
 
         log.info("Qdrant koleksiyonu boş — otomatik indeksleme başlıyor (bu birkaç dakika sürebilir)...")
         chunks = json.loads(_CHUNKS_FILE.read_text(encoding="utf-8"))
@@ -59,6 +71,12 @@ def _run() -> None:
 
         count = client.count(collection_name=COLLECTION).count
         log.info("Otomatik indeksleme tamamlandı: %d nokta.", count)
+        return count
+
+
+def _run() -> None:
+    try:
+        ensure_indexed_sync()
     except Exception:
         log.exception("Otomatik indeksleme başarısız oldu.")
 
@@ -66,7 +84,7 @@ def _run() -> None:
 def ensure_indexed_in_background() -> None:
     """Uygulama başlarken bir kez çağrılır; işi ayrı bir thread'de başlatır."""
     global _started
-    with _lock:
+    with _thread_lock:
         if _started:
             return
         _started = True

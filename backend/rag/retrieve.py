@@ -14,6 +14,7 @@ Config (.env'den):
     RETRIEVAL_TOP_K    (varsayılan: 5)
 """
 
+import logging
 import os
 import sys
 from dataclasses import dataclass
@@ -25,8 +26,11 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
+from rag.bootstrap import ensure_indexed_sync
 from rag.embed import embed_query
 from rag.index import COLLECTION, get_client
+
+log = logging.getLogger(__name__)
 
 # --- Config ----------------------------------------------------------------
 
@@ -68,11 +72,27 @@ def retrieve(query: str, top_k: int = TOP_K) -> list[SearchResult]:
             limit=top_k,
             with_payload=True,
         ).points
-    except (ResponseHandlingException, UnexpectedResponse) as exc:
-        raise ConnectionError(
-            "Vektör veritabanına ulaşılamıyor. "
-            "Servis şu an kullanılamıyor, lütfen daha sonra tekrar deneyin."
-        ) from exc
+    except (ResponseHandlingException, UnexpectedResponse):
+        # demarches-qdrant kalıcı disksiz çalışıyor (Render ücretsiz plan disk
+        # desteklemiyor) — ~15 dk hareketsizlik sonrası spin-down olup bir
+        # sonraki istekte sıfırlanmış halde ayağa kalkabiliyor, bu da
+        # koleksiyonu kaybettiriyor (404/bağlantı hatası). Burada anında
+        # senkron olarak yeniden indeksleyip sorguyu bir kez daha deniyoruz,
+        # böylece kullanıcı 503 yerine (birkaç saniye gecikmeli) cevap alıyor.
+        log.warning("Qdrant sorgusu başarısız — koleksiyon kayıp/boş olabilir, yeniden indeksleniyor...")
+        try:
+            ensure_indexed_sync()
+            hits = client.query_points(
+                collection_name=COLLECTION,
+                query=vector,
+                limit=top_k,
+                with_payload=True,
+            ).points
+        except Exception as exc:
+            raise ConnectionError(
+                "Vektör veritabanına ulaşılamıyor. "
+                "Servis şu an kullanılamıyor, lütfen daha sonra tekrar deneyin."
+            ) from exc
 
     results = []
     for hit in hits:
