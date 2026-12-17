@@ -1,4 +1,5 @@
 import json
+import os
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -13,9 +14,17 @@ app = FastAPI(
     version="0.2.0",
 )
 
+# ALLOWED_ORIGINS: virgülle ayrılmış liste (örn. Render/Vercel'de ayarlanır).
+# .env'de/ortam değişkeninde yoksa sadece yerel geliştirme origin'ine izin verilir.
+_allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=_allowed_origins,
     allow_methods=["POST", "GET"],
     allow_headers=["Content-Type"],
 )

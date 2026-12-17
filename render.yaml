@@ -1,0 +1,35 @@
+# Render Blueprint — provisions the FastAPI backend as a Docker web service.
+# Dashboard: New -> Blueprint -> pick repo -> Apply.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# NOTE: Qdrant and the Next.js frontend are NOT provisioned here.
+#   - Qdrant: create a free cluster at https://cloud.qdrant.io and set
+#     QDRANT_URL / QDRANT_API_KEY below (or directly in the Render dashboard —
+#     do not commit the real key to render.yaml).
+#   - Frontend: deploy frontend/ separately (e.g. Vercel), then set its URL in
+#     ALLOWED_ORIGINS so the browser isn't blocked by CORS.
+
+services:
+  - type: web
+    name: demarches-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: QDRANT_URL
+        sync: false # set manually in the Render dashboard
+      - key: QDRANT_API_KEY
+        sync: false # set manually in the Render dashboard
+      - key: QDRANT_COLLECTION
+        value: demarches
+      - key: MISTRAL_API_KEY
+        sync: false # set manually in the Render dashboard
+      - key: MISTRAL_MODEL
+        value: mistral-small-latest
+      - key: EMBEDDING_MODEL
+        value: intfloat/multilingual-e5-base
+      - key: ALLOWED_ORIGINS
+        sync: false # e.g. https://your-frontend.vercel.app
