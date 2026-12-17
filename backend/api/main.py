@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 
 from fastapi import FastAPI, HTTPException
@@ -8,6 +9,14 @@ from pydantic import BaseModel, Field
 
 from rag.bootstrap import ensure_indexed_in_background
 from rag.rag_pipeline import RagResponse, ask, ask_stream
+
+# Uvicorn kendi logger'larını (uvicorn/uvicorn.access) ayrı yapılandırır, ama
+# uygulamanın geri kalanı (rag.bootstrap, rag.embed, vb.) için hiçbir handler
+# yoktu — bu yüzden log.info() çağrıları Render loglarında hiç görünmüyordu
+# (yalnızca log.exception/log.error, Python'ın "last resort" handler'ı
+# WARNING+ seviyesini gösterdiği için görünüyordu). basicConfig ile tüm
+# modüllerin INFO seviyesindeki logları da stdout'a (Render log akışına) çıkar.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s: %(message)s")
 
 app = FastAPI(
     title="Démarches API",
