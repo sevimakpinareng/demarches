@@ -57,10 +57,15 @@ def chunk_uuid(chunk_id: str) -> str:
 
 
 def get_client() -> QdrantClient:
-    # QDRANT_URL set edilmişse (örn. "https://xyz.cloud.qdrant.io:6333") Qdrant
-    # Cloud'a API key ile bağlanır; değilse yerel host:port'a düşer.
+    # QDRANT_URL set edilmişse (Qdrant Cloud veya Render'da kendi barındırdığımız
+    # public https URL) API key ile bağlanır; değilse yerel host:port'a düşer.
+    #
+    # port=None önemli: qdrant-client'ın varsayılanı, URL'de port yoksa 6333'tür
+    # (Qdrant'ın kendi iç portu) — ama Render'ın public https ucu 443'te. port=None
+    # vermek, qdrant-client'a scheme'in kendi varsayılan portunu kullanmasını
+    # söyler (https → 443, http → 80).
     if QDRANT_URL:
-        return QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY or None)
+        return QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY or None, port=None)
     return QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT)
 
 
