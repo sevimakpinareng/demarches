@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from rag.bootstrap import ensure_indexed_in_background
 from rag.rag_pipeline import RagResponse, ask, ask_stream
 
 app = FastAPI(
@@ -28,6 +29,13 @@ app.add_middleware(
     allow_methods=["POST", "GET"],
     allow_headers=["Content-Type"],
 )
+
+
+@app.on_event("startup")
+def _bootstrap_index() -> None:
+    # Qdrant koleksiyonu boşsa (taze/yeniden başlamış container) arka planda
+    # doldurur; /health bunu beklemeden hemen yanıt verir.
+    ensure_indexed_in_background()
 
 
 # --- Şemalar ---------------------------------------------------------------
