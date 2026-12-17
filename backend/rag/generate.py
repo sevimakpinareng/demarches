@@ -90,7 +90,18 @@ def generate(prompt: str, system_prompt: str | None = None) -> str:
 
     try:
         response = client.chat(model=MODEL, messages=messages)
-        return response.message.content[0].text
+        # command-a-plus gibi "thinking" modelleri content listesine önce bir
+        # ThinkingAssistantMessageResponseContentItem (type="thinking", .text
+        # yok, .thinking var) ekleyebiliyor — asıl cevap type="text" olan
+        # item'da. İlk elemanı körlemesine almak yerine text olanı seçiyoruz.
+        text_parts = [
+            item.text
+            for item in response.message.content
+            if getattr(item, "type", None) == "text" and getattr(item, "text", None)
+        ]
+        if not text_parts:
+            raise RuntimeError("Cohere yanıtında metin içeriği bulunamadı (sadece 'thinking' döndü).")
+        return "".join(text_parts)
 
     except Exception as exc:
         raise _handle_error(exc, "isteği") from exc
