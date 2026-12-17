@@ -1,19 +1,21 @@
 """
-generate.py — Google Gemini API istemcisi
+generate.py — Cohere API istemcisi
 
 Modül olarak kullanım (rag_pipeline.py tarafından import edilir):
     from rag.generate import generate
 
 Config (.env'den):
-    GEMINI_API_KEY   (zorunlu — Google AI Studio'dan ücretsiz alınır,
-                       kredi kartı gerekmez: https://aistudio.google.com/apikey)
-    GEMINI_MODEL     (varsayılan: gemini-3.8-flash)
-    GEMINI_TIMEOUT   (saniye, varsayılan: 30)
+    COHERE_API_KEY   (zorunlu — ücretsiz, kredi kartı gerekmez:
+                       https://dashboard.cohere.com/api-keys)
+    COHERE_MODEL     (varsayılan: command-a-plus-05-2026)
+    COHERE_TIMEOUT   (saniye, varsayılan: 30)
 
-NOT: Bu modül önceden Mistral API kullanıyordu. Mistral'in API tarafı
-(konsoldaki chat arayüzünün aksine) ücretsiz değil — kullanım için ödeme
-yöntemi/kart şartı var. Gemini API'nin ücretsiz katmanı (Google AI Studio
-anahtarıyla) kart gerektirmeden kullanılabiliyor, bu yüzden geçiş yapıldı.
+NOT: Bu modül sırasıyla Mistral ve Google Gemini kullandı. Mistral'in API
+kullanımı kart/ödeme yöntemi gerektiriyor; Gemini'nin yeni "AQ." formatındaki
+anahtarları Google'ın kendi tarafında bilinen, çözülmemiş bir bug nedeniyle
+401 ACCESS_TOKEN_TYPE_UNSUPPORTED hatası veriyor. Cohere'in ücretsiz deneme
+anahtarı (kart gerekmez, ayda 1000 istek) güvenilir çalıştığı için ona
+geçildi.
 """
 
 import logging
@@ -21,8 +23,12 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from google import genai
-from google.genai import errors, types
+import cohere
+from cohere.errors import (
+    BadRequestError,
+    AuthenticationError,
+    RateLimitError,
+)
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
@@ -30,63 +36,65 @@ log = logging.getLogger(__name__)
 
 # --- Config ----------------------------------------------------------------
 
-MODEL   = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
-TIMEOUT = int(os.getenv("GEMINI_TIMEOUT", "30"))
+MODEL   = os.getenv("COHERE_MODEL", "command-a-plus-05-2026")
+TIMEOUT = int(os.getenv("COHERE_TIMEOUT", "30"))
 
 # ---------------------------------------------------------------------------
 
 
-def _get_client() -> genai.Client:
-    api_key = os.getenv("GEMINI_API_KEY", "")
+def _get_client() -> cohere.ClientV2:
+    api_key = os.getenv("COHERE_API_KEY", "")
     if not api_key or api_key == "your_api_key_here":
         raise EnvironmentError(
-            "GEMINI_API_KEY .env dosyasında tanımlı değil veya hâlâ placeholder. "
+            "COHERE_API_KEY .env dosyasında tanımlı değil veya hâlâ placeholder. "
             "Ücretsiz bir anahtar alın (kredi kartı gerekmez): "
-            "https://aistudio.google.com/apikey"
+            "https://dashboard.cohere.com/api-keys"
         )
-    return genai.Client(
-        api_key=api_key,
-        http_options=types.HttpOptions(timeout=TIMEOUT * 1000),
-    )
+    return cohere.ClientV2(api_key=api_key, timeout=TIMEOUT)
+
+
+def _build_messages(prompt: str, system_prompt: str | None) -> list[dict]:
+    messages = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": prompt})
+    return messages
 
 
 def _handle_error(exc: Exception, context: str) -> RuntimeError:
-    if isinstance(exc, errors.ClientError):
-        if exc.code == 401 or exc.code == 403:
-            return RuntimeError(f"Gemini API anahtarı geçersiz ({exc.code}).")
-        if exc.code == 429:
-            return RuntimeError("Gemini API rate limit aşıldı (429). Kısa süre bekle.")
-        return RuntimeError(f"Gemini API hatası ({exc.code}): {exc.message}")
-    if isinstance(exc, errors.APIError):
-        return RuntimeError(f"Gemini API hatası ({exc.code}): {exc.message}")
-    return RuntimeError(f"Gemini {context} başarısız: {exc}")
+    if isinstance(exc, AuthenticationError):
+        return RuntimeError("Cohere API anahtarı geçersiz (401 Unauthorized).")
+    if isinstance(exc, RateLimitError):
+        return RuntimeError("Cohere API rate limit aşıldı (429). Kısa süre bekle.")
+    if isinstance(exc, BadRequestError):
+        return RuntimeError(f"Cohere API geçersiz istek (400): {exc}")
+    status = getattr(exc, "status_code", None)
+    if status is not None:
+        return RuntimeError(f"Cohere API hatası ({status}): {exc}")
+    return RuntimeError(f"Cohere {context} başarısız: {exc}")
 
 
 def generate(prompt: str, system_prompt: str | None = None) -> str:
     """
-    Gemini'ye bir prompt gönderir ve yanıt metnini döndürür.
+    Cohere'e bir prompt gönderir ve yanıt metnini döndürür.
 
     Args:
         prompt:        Kullanıcı mesajı (kaynaklar + soru).
-        system_prompt: Opsiyonel sistem talimatı (davranış kuralları).
+        system_prompt: Opsiyonel sistem mesajı (davranış kuralları).
 
     Returns:
         Modelin ürettiği yanıt string'i.
 
     Raises:
         EnvironmentError: API anahtarı eksik veya placeholder.
-        RuntimeError:     Gemini API hatası veya timeout.
+        RuntimeError:     Cohere API hatası veya timeout.
     """
     client = _get_client()
-    config = types.GenerateContentConfig(system_instruction=system_prompt) if system_prompt else None
+    messages = _build_messages(prompt, system_prompt)
 
     try:
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=prompt,
-            config=config,
-        )
-        return response.text
+        response = client.chat(model=MODEL, messages=messages)
+        return response.message.content[0].text
 
     except Exception as exc:
         raise _handle_error(exc, "isteği") from exc
@@ -94,7 +102,7 @@ def generate(prompt: str, system_prompt: str | None = None) -> str:
 
 def generate_stream(prompt: str, system_prompt: str | None = None):
     """
-    Gemini streaming API: token token yield eden generator.
+    Cohere streaming API: token token yield eden generator.
     Mevcut generate() dokunulmadan korunur; bu fonksiyon paralel bir yol.
 
     Yields:
@@ -102,19 +110,17 @@ def generate_stream(prompt: str, system_prompt: str | None = None):
 
     Raises:
         EnvironmentError: API anahtarı eksik.
-        RuntimeError:     401 / 403 / 429 / timeout / ağ hatası.
+        RuntimeError:     401 / 429 / timeout / ağ hatası.
     """
     client = _get_client()
-    config = types.GenerateContentConfig(system_instruction=system_prompt) if system_prompt else None
+    messages = _build_messages(prompt, system_prompt)
 
     try:
-        for chunk in client.models.generate_content_stream(
-            model=MODEL,
-            contents=prompt,
-            config=config,
-        ):
-            if chunk.text:
-                yield chunk.text
+        for event in client.chat_stream(model=MODEL, messages=messages):
+            if event and event.type == "content-delta":
+                delta = event.delta.message.content.text
+                if delta:
+                    yield delta
 
     except Exception as exc:
         raise _handle_error(exc, "streaming isteği") from exc

@@ -39,7 +39,7 @@ QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "")
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
 COLLECTION  = os.getenv("QDRANT_COLLECTION", "demarches")
-VECTOR_DIM  = 768          # Gemini embed.py ile aynı değer olmalı (embed.py'deki VECTOR_DIM)
+VECTOR_DIM  = 1024         # embed.py ile aynı değer olmalı (embed.py'deki VECTOR_DIM)
 BATCH_SIZE  = 64           # Qdrant'a kaç nokta bir seferde gönderilsin
 
 # Chunk ID → UUID dönüşümü için sabit namespace
@@ -70,7 +70,11 @@ def get_client() -> QdrantClient:
 
 
 def ensure_collection(client: QdrantClient) -> None:
-    """Koleksiyon yoksa oluştur; varsa dokunma."""
+    """
+    Koleksiyon yoksa oluştur. Varsa ama vektör boyutu (VECTOR_DIM) uyuşmuyorsa
+    (örn. embedding sağlayıcısı/modeli değiştiği için) koleksiyonu silip doğru
+    boyutla yeniden oluştur — zaten kalıcı disk olmadığından veri geçici.
+    """
     existing = {c.name for c in client.get_collections().collections}
     if COLLECTION not in existing:
         client.create_collection(
@@ -78,8 +82,24 @@ def ensure_collection(client: QdrantClient) -> None:
             vectors_config=VectorParams(size=VECTOR_DIM, distance=Distance.COSINE),
         )
         log.info("Koleksiyon oluşturuldu: %s (dim=%d, cosine)", COLLECTION, VECTOR_DIM)
+        return
+
+    info = client.get_collection(COLLECTION)
+    current_dim = info.config.params.vectors.size
+    if current_dim != VECTOR_DIM:
+        log.warning(
+            "Koleksiyon %s yanlış boyutta (mevcut=%d, beklenen=%d) — "
+            "muhtemelen embedding modeli değişti. Yeniden oluşturuluyor.",
+            COLLECTION, current_dim, VECTOR_DIM,
+        )
+        client.delete_collection(COLLECTION)
+        client.create_collection(
+            collection_name=COLLECTION,
+            vectors_config=VectorParams(size=VECTOR_DIM, distance=Distance.COSINE),
+        )
+        log.info("Koleksiyon yeniden oluşturuldu: %s (dim=%d, cosine)", COLLECTION, VECTOR_DIM)
     else:
-        log.info("Koleksiyon zaten mevcut: %s", COLLECTION)
+        log.info("Koleksiyon zaten mevcut: %s (dim=%d)", COLLECTION, current_dim)
 
 
 def build_points(chunks: list[dict], embeddings: np.ndarray) -> list[PointStruct]:

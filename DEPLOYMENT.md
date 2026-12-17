@@ -36,23 +36,33 @@ re-indexing finishes, then it works normally. If this matters for a live demo, m
 `demarches-qdrant` to a paid Render plan with a persistent disk removes the trade-off
 entirely (no code change needed).
 
-## 2. Gemini
+## 2. Cohere
 
-Set `GEMINI_API_KEY` on `demarches-api` — get a free key (no credit card required) at
-https://aistudio.google.com/apikey. This is the only secret that must be filled in
-manually — everything else is already set.
+Set `COHERE_API_KEY` on `demarches-api` — get a free trial key (no credit card
+required) at https://dashboard.cohere.com/api-keys. This is the only secret that
+must be filled in manually — everything else is already set.
 
 It's used for two things: the RAG answer generation (`rag/generate.py`, model
-`gemini-3.8-flash`) and embeddings (`rag/embed.py`, model `gemini-embedding-001`,
-768-dim, L2-normalized manually per Google's docs since the output isn't the full
-3072-dim size).
+`command-a-plus-05-2026`) and embeddings (`rag/embed.py`, model `embed-v5.0-pro`,
+1024-dim). Trial keys are limited to 1,000 API calls/month, 20 chat req/min, 2,000
+embed inputs/min — comfortably enough for this project's traffic.
 
 **History:** embeddings originally ran locally via `sentence-transformers` + PyTorch,
 but that alone exceeded the free plan's 512 MB RAM and OOM-killed the instance on
-every startup. Switched to calling an API instead — first Mistral's embeddings API,
-then both generation and embeddings were moved to Gemini, because Mistral's API usage
-requires a payment method on file even at low volume, while Gemini's free tier works
-with just an API key (1k requests/day, no card).
+every startup. Switched to calling an API instead:
+1. **Mistral** — its embeddings API removed the OOM problem, but Mistral requires a
+   payment method on file for *any* API usage, even at near-zero volume.
+2. **Google Gemini** — free tier needs no card, but new Google AI Studio projects are
+   currently minting `AQ.`-prefixed API keys that the Generative Language API itself
+   rejects with `401 ACCESS_TOKEN_TYPE_UNSUPPORTED` — a known, unresolved bug on
+   Google's side (see discuss.ai.google.dev), not something fixable from this repo.
+3. **Cohere** — free trial key, no card, works reliably. Both generation and
+   embeddings now use it.
+
+Because the embedding model/dimension has changed across these three providers,
+`rag/index.py`'s `ensure_collection()` checks the live Qdrant collection's vector
+size against the code's current `VECTOR_DIM` and recreates the collection if they
+don't match (safe since there's no persistent disk anyway — see above).
 
 ## 3. Frontend CORS
 
