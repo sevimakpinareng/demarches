@@ -1,58 +1,52 @@
 # Deployment (Render)
 
-## 1. Qdrant (vector DB)
+This repo is deployed as two Render web services, both free plan, Frankfurt:
 
-Local dev uses the `docker-compose.yml` Qdrant container, which isn't reachable from
-Render. For production, create a free cluster at
-[cloud.qdrant.io](https://cloud.qdrant.io) and set, in the Render dashboard
-(Environment tab — do not commit these):
+- **demarches-qdrant** — the official `qdrant/qdrant` image, built from
+  `infra/qdrant/Dockerfile`. No Qdrant Cloud account needed.
+- **demarches-api** — the FastAPI backend, built from `backend/Dockerfile`.
 
-| Env var | Value |
+## 1. Qdrant
+
+Self-hosted on Render instead of Qdrant Cloud, to avoid requiring a card on file for a
+free cluster. Protected by `QDRANT__SERVICE__API_KEY` (set directly on the
+`demarches-qdrant` service). The API connects to it via:
+
+| Env var (on `demarches-api`) | Value |
 |---|---|
-| `QDRANT_URL` | e.g. `https://xxxxx.cloud.qdrant.io:6333` |
-| `QDRANT_API_KEY` | the cluster's API key |
+| `QDRANT_URL` | `http://demarches-qdrant:6333` — Render's internal service-to-service network, not public |
+| `QDRANT_API_KEY` | same value as `demarches-qdrant`'s `QDRANT__SERVICE__API_KEY` |
 
-Then re-run the indexing pipeline once against the new cluster so it has data:
-
-```bash
-cd backend
-QDRANT_URL=... QDRANT_API_KEY=... python -m rag.index
-```
+**Trade-off:** Render's free plan has no persistent disk, so `demarches-qdrant`'s data
+does not survive a restart or redeploy. `backend/rag/bootstrap.py` handles this: on
+every API startup it checks the collection's point count in a background thread (so
+`/health` isn't blocked) and automatically re-embeds + re-indexes `chunks.json` if the
+collection is empty. The practical effect: for the first minute or so after either
+service restarts, `/ask` returns a 503 ("servis şu an kullanılamıyor") until
+re-indexing finishes, then it works normally. If this matters for a live demo, moving
+`demarches-qdrant` to a paid Render plan with a persistent disk removes the trade-off
+entirely (no code change needed).
 
 ## 2. Mistral
 
-Set `MISTRAL_API_KEY` in the Render dashboard.
+Set `MISTRAL_API_KEY` on `demarches-api` (console.mistral.ai). This is the only secret
+that must be filled in manually — everything else is already set.
+
+It's used for two things: the RAG answer generation (`rag/generate.py`), and now also
+embeddings (`rag/embed.py`, model `mistral-embed`). Embeddings originally ran locally
+via `sentence-transformers` + PyTorch, but that alone exceeded the free plan's 512 MB
+RAM and OOM-killed the instance on every startup. Calling Mistral's embeddings API
+instead removes that dependency entirely — smaller image, faster cold start, no more
+OOM.
 
 ## 3. Frontend CORS
 
-Set `ALLOWED_ORIGINS` to the deployed frontend's origin(s), comma-separated, e.g.
-`https://demarches.vercel.app,http://localhost:3000`. Without this the browser blocks
-every request from the deployed frontend with a CORS error, even though the API itself
-is healthy.
+Set `ALLOWED_ORIGINS` on `demarches-api` to the deployed frontend's origin(s),
+comma-separated, e.g. `https://demarches.vercel.app,http://localhost:3000`. Without
+this the browser blocks every request from the deployed frontend with a CORS error,
+even though the API itself is healthy.
 
-## 4. Apply the Blueprint
+## 4. Redeploying
 
-Render dashboard → **New → Blueprint** → pick this repo → Apply. It reads
-`render.yaml` and builds `backend/Dockerfile`.
-
-## 5. Known constraint: free-tier RAM and the embedding model
-
-`EMBEDDING_MODEL` (`intfloat/multilingual-e5-base`) loads **lazily on the first
-`/ask` request**, not at startup — so `/health` will report healthy even if the first
-real question then crashes the instance. Render's free web service plan has **512 MB
-RAM**; `sentence-transformers` + its PyTorch dependency alone typically use several
-hundred MB once the model is loaded, which leaves little headroom for the rest of the
-app and can get the process OOM-killed under real traffic (the instance will restart
-in a loop, and `/ask` will intermittently return 502/503).
-
-Two ways to remove this risk, in order of effort:
-
-- **Upgrade the Render plan** (e.g. Starter, 512 MB → more) for this service. No code
-  change — the quickest fix if the project just needs to stay up for a demo/interview.
-- **Swap local embeddings for an API-based embedding model** (e.g. Mistral's own
-  `embed` endpoint instead of `sentence-transformers`) so the service never loads a
-  model into its own memory. This removes `sentence-transformers`/`torch` from
-  `requirements.txt` entirely, which also makes the Docker image much smaller and the
-  cold start much faster — but it's a real architecture change (re-embed the existing
-  corpus with the new model, update `rag/embed.py`), not a one-line fix, so it's worth
-  doing deliberately rather than as part of this patch.
+Both services have `autoDeploy: yes` on `main` — a push redeploys automatically. No
+manual Blueprint sync needed for ordinary changes.

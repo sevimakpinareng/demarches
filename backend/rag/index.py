@@ -39,7 +39,7 @@ QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "")
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
 COLLECTION  = os.getenv("QDRANT_COLLECTION", "demarches")
-VECTOR_DIM  = 768          # multilingual-e5-base sabit boyutu
+VECTOR_DIM  = 1024         # mistral-embed sabit boyutu
 BATCH_SIZE  = 64           # Qdrant'a kaç nokta bir seferde gönderilsin
 
 # Chunk ID → UUID dönüşümü için sabit namespace

@@ -1,5 +1,5 @@
 """
-embed.py — Metin → embedding vektörü dönüşümü
+embed.py — Metin → embedding vektörü dönüşümü (Mistral embeddings API)
 
 Modül olarak kullanım (index.py ve retrieve.py tarafından import edilir):
     from rag.embed import embed_passages, embed_query, embedding_dim
@@ -8,14 +8,15 @@ Standalone kullanım (chunks.json → embeddings.npy):
     python -m rag.embed
 
 Config (.env'den):
-    EMBEDDING_MODEL        HuggingFace model ID (varsayılan: intfloat/multilingual-e5-base)
+    MISTRAL_API_KEY        (zorunlu — generate.py ile aynı anahtar)
+    EMBEDDING_MODEL        Mistral embedding modeli (varsayılan: mistral-embed)
     EMBEDDING_BATCH_SIZE   Batch boyutu (varsayılan: 32)
 
-e5 modellerinde iki farklı ön ek kullanılır:
-    "passage: " → belgeler için  (indeksleme aşaması)
-    "query: "   → sorgular için  (arama aşaması)
-Bu asimetri retrieval kalitesini artırır: model, belge ile sorgunun
-farklı "niyetler" taşıdığını öğrenmiştir.
+NOT: Bu modül önceden `sentence-transformers` (+ PyTorch) ile yerel bir model
+çalıştırıyordu. Render'ın ücretsiz planında (512MB RAM) bu model tek başına
+belleği aşıp servisi OOM-kill ediyordu — API çağrısı yapan bu sürüm hem daha
+hafif hem de ayrı bir Qdrant Cloud/GPU gerektirmiyor; tek bağımlılık zaten var
+olan MISTRAL_API_KEY.
 """
 
 import json
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import numpy as np
 from dotenv import load_dotenv
-from sentence_transformers import SentenceTransformer
+from mistralai import Mistral
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
@@ -33,12 +34,9 @@ log = logging.getLogger(__name__)
 
 # --- Config ------------------------------------------------------------
 
-MODEL_NAME = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-base")
+MODEL_NAME = os.getenv("EMBEDDING_MODEL", "mistral-embed")
 BATCH_SIZE = int(os.getenv("EMBEDDING_BATCH_SIZE", "32"))
-
-# e5 ailesi için standart ön ekler
-PASSAGE_PREFIX = "passage: "
-QUERY_PREFIX = "query: "
+VECTOR_DIM = 1024  # mistral-embed'in sabit çıktı boyutu
 
 # Dosya yolları
 _CHUNKS_FILE = Path(__file__).parent.parent / "ingestion" / "chunks.json"
@@ -46,41 +44,47 @@ _EMBEDDINGS_FILE = Path(__file__).parent.parent / "ingestion" / "data" / "embedd
 
 # -----------------------------------------------------------------------
 
-# Lazy singleton: model ilk çağrıda yüklenir, sonra bellekte kalır
-_model: SentenceTransformer | None = None
+_client: Mistral | None = None
 
 
-def get_model() -> SentenceTransformer:
-    """Modeli ilk kullanımda yükle, sonraki çağrılarda aynı örneği döndür."""
-    global _model
-    if _model is None:
-        log.info("Model yükleniyor: %s", MODEL_NAME)
-        _model = SentenceTransformer(MODEL_NAME)
-        log.info("Model hazır. Vektör boyutu: %d", _model.get_sentence_embedding_dimension())
-    return _model
+def _get_client() -> Mistral:
+    global _client
+    if _client is None:
+        api_key = os.getenv("MISTRAL_API_KEY", "")
+        if not api_key or api_key == "your_api_key_here":
+            raise EnvironmentError(
+                "MISTRAL_API_KEY .env dosyasında tanımlı değil veya hâlâ placeholder. "
+                "Gerçek anahtarınızı ekleyin: https://console.mistral.ai"
+            )
+        _client = Mistral(api_key=api_key)
+    return _client
 
 
 def embedding_dim() -> int:
     """Seçili modelin vektör boyutunu döndür (Qdrant koleksiyonu için gerekli)."""
-    return get_model().get_sentence_embedding_dimension()
+    return VECTOR_DIM
+
+
+def _embed_batch(texts: list[str]) -> np.ndarray:
+    client = _get_client()
+    response = client.embeddings.create(model=MODEL_NAME, inputs=texts)
+    vectors = [item.embedding for item in response.data]
+    return np.array(vectors, dtype=np.float32)
 
 
 def embed_passages(texts: list[str]) -> np.ndarray:
     """
-    Belge/chunk metinleri için embedding üret.
-
-    normalize_embeddings=True → vektörler birim uzunluğa çekilir.
-    Bu sayede Qdrant'ta cosine_similarity = dot_product olur → daha hızlı arama.
+    Belge/chunk metinleri için embedding üret, BATCH_SIZE'lık gruplar hâlinde
+    Mistral API'ye gönderir.
 
     Dönüş: shape (N, dim) float32 numpy dizisi
     """
-    prefixed = [PASSAGE_PREFIX + t for t in texts]
-    return get_model().encode(
-        prefixed,
-        batch_size=BATCH_SIZE,
-        normalize_embeddings=True,
-        show_progress_bar=True,
-    )
+    all_vectors = []
+    for i in range(0, len(texts), BATCH_SIZE):
+        batch = texts[i : i + BATCH_SIZE]
+        all_vectors.append(_embed_batch(batch))
+        log.info("Embedding: %d / %d", min(i + BATCH_SIZE, len(texts)), len(texts))
+    return np.concatenate(all_vectors, axis=0)
 
 
 def embed_query(text: str) -> list[float]:
@@ -88,11 +92,7 @@ def embed_query(text: str) -> list[float]:
     Tek bir arama sorgusu için embedding üret.
     Dönüş: Python list[float] (Qdrant client'ın beklediği format)
     """
-    vec = get_model().encode(
-        QUERY_PREFIX + text,
-        normalize_embeddings=True,
-    )
-    return vec.tolist()
+    return _embed_batch([text])[0].tolist()
 
 
 # --- Standalone: chunks.json → embeddings.npy -------------------------
@@ -108,8 +108,7 @@ def main() -> None:
     chunks = json.loads(_CHUNKS_FILE.read_text(encoding="utf-8"))
     texts = [c["text"] for c in chunks]
 
-    log.info("%d chunk için embedding üretiliyor...", len(texts))
-    log.info("Model: %s  |  Boyut: %d", MODEL_NAME, embedding_dim())
+    log.info("%d chunk için embedding üretiliyor (model: %s)...", len(texts), MODEL_NAME)
 
     embeddings = embed_passages(texts)  # (N, dim) float32
 
