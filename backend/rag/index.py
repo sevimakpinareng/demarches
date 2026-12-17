@@ -32,6 +32,10 @@ log = logging.getLogger(__name__)
 
 # --- Config ----------------------------------------------------------------
 
+# Qdrant Cloud (production): tek bir https:// URL + API key kullanır.
+# Yerel Qdrant (docker-compose): host/port ile çalışır, QDRANT_URL boşsa devreye girer.
+QDRANT_URL     = os.getenv("QDRANT_URL", "")
+QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "")
 QDRANT_HOST = os.getenv("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.getenv("QDRANT_PORT", "6333"))
 COLLECTION  = os.getenv("QDRANT_COLLECTION", "demarches")
@@ -53,6 +57,10 @@ def chunk_uuid(chunk_id: str) -> str:
 
 
 def get_client() -> QdrantClient:
+    # QDRANT_URL set edilmişse (örn. "https://xyz.cloud.qdrant.io:6333") Qdrant
+    # Cloud'a API key ile bağlanır; değilse yerel host:port'a düşer.
+    if QDRANT_URL:
+        return QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY or None)
     return QdrantClient(host=QDRANT_HOST, port=QDRANT_PORT)
 
 
