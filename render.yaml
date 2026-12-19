@@ -3,11 +3,12 @@
 # Docs: https://render.com/docs/blueprint-spec
 #
 # NOTE: Qdrant and the Next.js frontend are NOT provisioned here.
-#   - Qdrant: create a free cluster at https://cloud.qdrant.io and set
-#     QDRANT_URL / QDRANT_API_KEY below (or directly in the Render dashboard —
-#     do not commit the real key to render.yaml).
-#   - Frontend: deploy frontend/ separately (e.g. Vercel), then set its URL in
-#     ALLOWED_ORIGINS so the browser isn't blocked by CORS.
+#   - Qdrant: self-hosted as its own free Docker web service on Render
+#     (infra/qdrant/Dockerfile) — see DEPLOYMENT.md. Set QDRANT_URL to its
+#     public https:// URL and leave QDRANT_API_KEY unset (no auth configured).
+#   - Frontend: deployed separately as a Render Static Site (frontend/, static
+#     export, see demarches-frontend service) — its URL must be in
+#     ALLOWED_ORIGINS below so the browser isn't blocked by CORS.
 
 services:
   - type: web
@@ -25,11 +26,13 @@ services:
         sync: false # set manually in the Render dashboard
       - key: QDRANT_COLLECTION
         value: demarches
-      - key: MISTRAL_API_KEY
-        sync: false # set manually in the Render dashboard
-      - key: MISTRAL_MODEL
-        value: mistral-small-latest
+      - key: COHERE_API_KEY
+        sync: false # set manually in the Render dashboard — free, no card: https://dashboard.cohere.com/api-keys
+      - key: COHERE_MODEL
+        value: command-a-plus-05-2026
       - key: EMBEDDING_MODEL
-        value: intfloat/multilingual-e5-base
+        value: embed-v5.0-pro
+      - key: EMBEDDING_BATCH_SIZE
+        value: "32"
       - key: ALLOWED_ORIGINS
-        sync: false # e.g. https://your-frontend.vercel.app
+        value: https://demarches-frontend.onrender.com
