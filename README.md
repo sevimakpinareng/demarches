@@ -6,10 +6,37 @@
 
 Helps people arriving in France quickly access accurate, source-grounded answers about
 bureaucratic processes such as sécurité sociale, carte Vitale, CAF, and titre de séjour.
+The interface is a full editorial product page — not just a chat widget — built around one
+idea: **answer from official sources, or say so honestly when you can’t.**
 
 🔗 **Live demo:** [demarches-frontend.onrender.com](https://demarches-frontend.onrender.com)
 
-![Démarches demo](assets/demo.gif)
+![Démarches demo — asking a question, streaming answer with cited sources, and the honest refusal state](assets/demo.gif)
+
+---
+
+## Design
+
+A warm-but-official editorial identity: a paper-toned background, a navy accent drawn from
+the French flag (without feeling corporate), a Fraunces serif display face for headings next
+to Public Sans body text, and a restrained red accent reserved for the one moment it matters
+— the refusal state. Full light/dark theming (system-aware + manual toggle), scroll-triggered
+reveals via Framer Motion, and a hero/how-it-works/chat/footer structure instead of a bare
+textbox.
+
+| | |
+|---|---|
+| ![Hero section](assets/screenshot-hero.jpg) | ![Dark mode](assets/screenshot-dark.jpg) |
+| Hero — editorial headline, FR/EN and theme toggles | Dark mode, toggled from the navbar |
+
+![Honest refusal for an out-of-scope question](assets/screenshot-refusal.jpg)
+
+*The feature this project is actually about: when no official source covers the question, the
+UI says so plainly instead of generating a plausible-looking answer.*
+
+Built accessibly, not just prettily: streaming/answer regions are `aria-live="polite"`, the
+scanning state carries `role="status"`, every animation respects
+`prefers-reduced-motion`, and color pairs were checked against WCAG AA contrast.
 
 ---
 
@@ -37,6 +64,9 @@ corpus, it returns no sources rather than inventing them.
 - **FR / EN interface** — language toggle for UI labels; answer language follows the
   question language (determined on the backend)
 - **Automated evaluation** — retrieval and faithfulness eval pipeline included
+- **Editorial, accessible UI** — hero + how-it-works + chat + footer page (not a bare
+  widget), light/dark theming, Fraunces/Public Sans type system, WCAG AA-checked contrast,
+  `prefers-reduced-motion`-aware animations
 
 ---
 
@@ -107,7 +137,7 @@ the frontend shows an amber refusal notice.
 | Vector DB | Qdrant (self-hosted, Docker on Render) |
 | LLM | Cohere API (`command-a-plus-05-2026`) |
 | Embedding | Cohere API (`embed-v5.0-pro`, 1024 dims) |
-| Frontend | Next.js 16 · TypeScript · Tailwind CSS (static export) |
+| Frontend | Next.js 16 · TypeScript · Tailwind CSS v4 · Framer Motion (static export) |
 | Infrastructure | Docker (backend + Qdrant), Render Static Site (frontend) |
 | Testing | pytest |
 

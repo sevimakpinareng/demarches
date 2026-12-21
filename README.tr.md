@@ -6,10 +6,37 @@
 
 Fransa'ya gelen kişilerin sécurité sociale, carte Vitale, CAF ve titre de séjour
 gibi bürokratik süreçlerde doğru ve kaynağa dayalı bilgiye hızla ulaşmasını sağlar.
+Arayüz sadece bir chat widget'ı değil, tam bir editoryal ürün sayfası — tek bir fikir
+etrafında kurulu: **resmi kaynaktan cevap ver, veremiyorsan dürüstçe söyle.**
 
 🔗 **Canlı demo:** [demarches-frontend.onrender.com](https://demarches-frontend.onrender.com)
 
-![Démarches demo](assets/demo.gif)
+![Démarches demo — soru sorma, kaynaklı akan cevap ve dürüst red durumu](assets/demo.gif)
+
+---
+
+## Tasarım
+
+"Resmi ama sıcak" bir editoryal kimlik: kağıt tonunda bir zemin, Fransız bayrağından ilham
+alan ama kurumsal hissettirmeyen lacivert bir aksan, başlıklar için Public Sans gövde metninin
+yanında Fraunces serif display font, ve yalnızca tek bir anda — red durumunda — kullanılan
+ölçülü bir kırmızı vurgu. Tam light/dark tema desteği (sistem tercihine duyarlı + manuel
+toggle), Framer Motion ile scroll-tetiklemeli animasyonlar, ve çıplak bir metin kutusu yerine
+hero/nasıl-çalışır/chat/footer yapısı.
+
+| | |
+|---|---|
+| ![Hero bölümü](assets/screenshot-hero.jpg) | ![Dark mode](assets/screenshot-dark.jpg) |
+| Hero — editoryal başlık, FR/EN ve tema toggle'ları | Navbar'dan açılan dark mode |
+
+![Kapsam dışı bir soruya dürüst red](assets/screenshot-refusal.jpg)
+
+*Bu projenin asıl meselesi tam olarak bu: resmi bir kaynak soruyu kapsamıyorsa, arayüz
+inandırıcı görünen bir cevap uydurmak yerine bunu açıkça söylüyor.*
+
+Sadece güzel değil, erişilebilir de: akan/cevap bölgeleri `aria-live="polite"` taşıyor,
+"analiz ediliyor" durumu `role="status"` içeriyor, her animasyon `prefers-reduced-motion`'a
+uyuyor, ve renk çiftleri WCAG AA kontrastına göre kontrol edildi.
 
 ---
 
@@ -38,6 +65,9 @@ kaynak göstermez.
 - **FR / EN arayüz** — başlık, buton ve notlar için dil geçişi; cevap dili
   sorunun diline göre backend'de belirleniyor
 - **Otomatik değerlendirme** — retrieval ve faithfulness eval altyapısı mevcut
+- **Editoryal, erişilebilir arayüz** — çıplak bir widget değil, hero + nasıl-çalışır + chat +
+  footer bölümlerinden oluşan bir sayfa; light/dark tema, Fraunces/Public Sans tipografi
+  sistemi, WCAG AA kontrast kontrolü, `prefers-reduced-motion`'a duyarlı animasyonlar
 
 ---
 
@@ -108,7 +138,7 @@ kaynaklar response'a eklenmez. Corpus dışı sorularda model atıf yapmaz →
 | Vektör DB | Qdrant (Render üzerinde kendi barındırdığımız, Docker) |
 | LLM | Cohere API (`command-a-plus-05-2026`) |
 | Embedding | Cohere API (`embed-v5.0-pro`, 1024 boyut) |
-| Frontend | Next.js 16 · TypeScript · Tailwind CSS (statik export) |
+| Frontend | Next.js 16 · TypeScript · Tailwind CSS v4 · Framer Motion (statik export) |
 | Altyapı | Docker (backend + Qdrant), Render Static Site (frontend) |
 | Test | pytest |
 
