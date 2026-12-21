@@ -7,6 +7,8 @@
 Fransa'ya gelen kişilerin sécurité sociale, carte Vitale, CAF ve titre de séjour
 gibi bürokratik süreçlerde doğru ve kaynağa dayalı bilgiye hızla ulaşmasını sağlar.
 
+🔗 **Canlı demo:** [demarches-frontend.onrender.com](https://demarches-frontend.onrender.com)
+
 ![Démarches demo](assets/demo.gif)
 
 ---
@@ -31,8 +33,8 @@ kaynak göstermez.
   göstermiyor
 - **Uydurmuyor, reddediyor** — corpus dışı sorularda model kaynaksız cevap
   vermek yerine açıkça "resmi kaynak yok" diyor (`refusal_rate: 100%`)
-- **Çok dilli retrieval** — multilingual-e5-base sayesinde Fransızca ve Türkçe
-  sorular aynı corpus'tan doğru chunk'ları buluyor
+- **Çok dilli retrieval** — Cohere'in `embed-v5.0-pro` modeli sayesinde Fransızca
+  ve Türkçe sorular aynı corpus'tan doğru chunk'ları buluyor
 - **FR / EN arayüz** — başlık, buton ve notlar için dil geçişi; cevap dili
   sorunun diline göre backend'de belirleniyor
 - **Otomatik değerlendirme** — retrieval ve faithfulness eval altyapısı mevcut
@@ -41,7 +43,7 @@ kaynak göstermez.
 
 ## Değerlendirme Sonuçları
 
-Gerçek Mistral çalıştırmasından elde edilen sonuçlar (2026-06-15):
+Gerçek bir çalıştırmadan elde edilen sonuçlar (2026-06-15, orijinal Mistral tabanlı pipeline ile; retrieval/faithfulness mekanizması daha sonra Cohere'e geçişte değişmedi, aşağıya bakın):
 
 | Metrik | Değer | Açıklama |
 |--------|------:|----------|
@@ -60,13 +62,13 @@ Gerçek Mistral çalıştırmasından elde edilen sonuçlar (2026-06-15):
 
 ## Mimari
 
-Kullanıcı sorusu Next.js arayüzünden → FastAPI (`/ask/stream`) → Qdrant vektör araması (top-k=5) → Mistral LLM üretimi adımlarından geçer; model yalnızca getirilen resmi kaynaklara atıf yaparak cevap oluşturur.
+Kullanıcı sorusu Next.js arayüzünden → FastAPI (`/ask/stream`) → Qdrant vektör araması (top-k=5) → Cohere LLM üretimi adımlarından geçer; model yalnızca getirilen resmi kaynaklara atıf yaparak cevap oluşturur.
 
 ```
 Kullanıcı sorusu
       │
       ▼
-  Embedding          intfloat/multilingual-e5-base (768 boyut)
+  Embedding          Cohere embed-v5.0-pro (1024 boyut)
       │
       ▼
 Qdrant retrieval     cosine benzerliği, top-k=5 chunk
@@ -75,7 +77,7 @@ Qdrant retrieval     cosine benzerliği, top-k=5 chunk
 Kaynağa-sadık prompt sistem + kullanıcı mesajı; kaynak yoksa red talimatı
       │
       ▼
-  Mistral API        mistral-small-latest
+  Cohere API         command-a-plus-05-2026
       │
       ▼
 /ask yanıtı          { answer, sources, retrieved }
@@ -83,6 +85,13 @@ Kaynağa-sadık prompt sistem + kullanıcı mesajı; kaynak yoksa red talimatı
       ▼
 Next.js frontend     cevap balonu + kaynak kartları (veya red notu)
 ```
+
+> **Not:** Bu proje başlangıçta embedding ve üretim için Mistral kullanıyordu,
+> ardından kısa süreliğine Google Gemini denendi (yeni oluşturulan API
+> anahtarlarını etkileyen platform kaynaklı bir hata nedeniyle vazgeçildi), şu an
+> ise ikisi için de Cohere'in ücretsiz katmanındaki API'sini kullanıyor (kredi
+> kartı gerekmiyor). Tüm hikaye için [DEPLOYMENT.md](DEPLOYMENT.md) dosyasına
+> bakın.
 
 **Sadakat mekanizması:** Prompt, modeli yalnızca getirilen chunk'lara
 dayanmaya ve `[N]` formatıyla inline atıf yapmaya zorlar. Atıf yapılmayan
@@ -96,11 +105,11 @@ kaynaklar response'a eklenmez. Corpus dışı sorularda model atıf yapmaz →
 | Katman | Teknoloji |
 |--------|-----------|
 | Backend | Python · FastAPI · Uvicorn |
-| Vektör DB | Qdrant |
-| LLM | Mistral AI (`mistral-small-latest`) |
-| Embedding | `intfloat/multilingual-e5-base` (sentence-transformers) |
-| Frontend | Next.js 16 · TypeScript · Tailwind CSS |
-| Altyapı | Docker Compose (Qdrant + PostgreSQL) |
+| Vektör DB | Qdrant (Render üzerinde kendi barındırdığımız, Docker) |
+| LLM | Cohere API (`command-a-plus-05-2026`) |
+| Embedding | Cohere API (`embed-v5.0-pro`, 1024 boyut) |
+| Frontend | Next.js 16 · TypeScript · Tailwind CSS (statik export) |
+| Altyapı | Docker (backend + Qdrant), Render Static Site (frontend) |
 | Test | pytest |
 
 ---
@@ -130,7 +139,7 @@ ayakta olması gerekir.
 
 ```bash
 cp .env.example .env
-# MISTRAL_API_KEY değerini ekle
+# COHERE_API_KEY değerini ekle (ücretsiz, kart gerekmez: https://dashboard.cohere.com/api-keys)
 ```
 
 ### 2. Python Ortamı

@@ -1,11 +1,22 @@
 import json
+import logging
+import os
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from rag.bootstrap import ensure_indexed_in_background
 from rag.rag_pipeline import RagResponse, ask, ask_stream
+
+# Uvicorn kendi logger'larını (uvicorn/uvicorn.access) ayrı yapılandırır, ama
+# uygulamanın geri kalanı (rag.bootstrap, rag.embed, vb.) için hiçbir handler
+# yoktu — bu yüzden log.info() çağrıları Render loglarında hiç görünmüyordu
+# (yalnızca log.exception/log.error, Python'ın "last resort" handler'ı
+# WARNING+ seviyesini gösterdiği için görünüyordu). basicConfig ile tüm
+# modüllerin INFO seviyesindeki logları da stdout'a (Render log akışına) çıkar.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s: %(message)s")
 
 app = FastAPI(
     title="Démarches API",
@@ -13,12 +24,27 @@ app = FastAPI(
     version="0.2.0",
 )
 
+# ALLOWED_ORIGINS: virgülle ayrılmış liste (örn. Render/Vercel'de ayarlanır).
+# .env'de/ortam değişkeninde yoksa sadece yerel geliştirme origin'ine izin verilir.
+_allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=_allowed_origins,
     allow_methods=["POST", "GET"],
     allow_headers=["Content-Type"],
 )
+
+
+@app.on_event("startup")
+def _bootstrap_index() -> None:
+    # Qdrant koleksiyonu boşsa (taze/yeniden başlamış container) arka planda
+    # doldurur; /health bunu beklemeden hemen yanıt verir.
+    ensure_indexed_in_background()
 
 
 # --- Şemalar ---------------------------------------------------------------

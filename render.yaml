@@ -1,0 +1,38 @@
+# Render Blueprint — provisions the FastAPI backend as a Docker web service.
+# Dashboard: New -> Blueprint -> pick repo -> Apply.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# NOTE: Qdrant and the Next.js frontend are NOT provisioned here.
+#   - Qdrant: self-hosted as its own free Docker web service on Render
+#     (infra/qdrant/Dockerfile) — see DEPLOYMENT.md. Set QDRANT_URL to its
+#     public https:// URL and leave QDRANT_API_KEY unset (no auth configured).
+#   - Frontend: deployed separately as a Render Static Site (frontend/, static
+#     export, see demarches-frontend service) — its URL must be in
+#     ALLOWED_ORIGINS below so the browser isn't blocked by CORS.
+
+services:
+  - type: web
+    name: demarches-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: QDRANT_URL
+        sync: false # set manually in the Render dashboard
+      - key: QDRANT_API_KEY
+        sync: false # set manually in the Render dashboard
+      - key: QDRANT_COLLECTION
+        value: demarches
+      - key: COHERE_API_KEY
+        sync: false # set manually in the Render dashboard — free, no card: https://dashboard.cohere.com/api-keys
+      - key: COHERE_MODEL
+        value: command-a-plus-05-2026
+      - key: EMBEDDING_MODEL
+        value: embed-v5.0-pro
+      - key: EMBEDDING_BATCH_SIZE
+        value: "32"
+      - key: ALLOWED_ORIGINS
+        value: https://demarches-frontend.onrender.com

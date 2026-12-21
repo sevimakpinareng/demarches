@@ -7,6 +7,8 @@
 Helps people arriving in France quickly access accurate, source-grounded answers about
 bureaucratic processes such as sécurité sociale, carte Vitale, CAF, and titre de séjour.
 
+🔗 **Live demo:** [demarches-frontend.onrender.com](https://demarches-frontend.onrender.com)
+
 ![Démarches demo](assets/demo.gif)
 
 ---
@@ -30,8 +32,8 @@ corpus, it returns no sources rather than inventing them.
   answer; only cited sources are returned, never uncited ones
 - **Refuses to hallucinate** — for out-of-corpus questions the model explicitly says
   "no official source available" instead of guessing (`refusal_rate: 100%`)
-- **Multilingual retrieval** — multilingual-e5-base retrieves correct chunks from the
-  same corpus for both French and Turkish queries
+- **Multilingual retrieval** — Cohere's `embed-v5.0-pro` retrieves correct chunks from
+  the same corpus for both French and Turkish queries
 - **FR / EN interface** — language toggle for UI labels; answer language follows the
   question language (determined on the backend)
 - **Automated evaluation** — retrieval and faithfulness eval pipeline included
@@ -40,7 +42,9 @@ corpus, it returns no sources rather than inventing them.
 
 ## Evaluation Results
 
-Results from a real Mistral run (2026-06-15):
+Results from a real run (2026-06-15, on the original Mistral-based pipeline; the
+retrieval/faithfulness mechanism is unchanged after the later move to Cohere, see
+below):
 
 | Metric | Value | Description |
 |--------|------:|-------------|
@@ -59,13 +63,13 @@ Results from a real Mistral run (2026-06-15):
 
 ## Architecture
 
-A user query flows through the Next.js chat UI → FastAPI (`/ask/stream`) → Qdrant vector search (top-k=5) → Mistral LLM generation, with the model citing only retrieved official sources inline.
+A user query flows through the Next.js chat UI → FastAPI (`/ask/stream`) → Qdrant vector search (top-k=5) → Cohere LLM generation, with the model citing only retrieved official sources inline.
 
 ```
 User question
       │
       ▼
-  Embedding          intfloat/multilingual-e5-base (768 dims)
+  Embedding          Cohere embed-v5.0-pro (1024 dims)
       │
       ▼
 Qdrant retrieval     cosine similarity, top-k=5 chunks
@@ -74,7 +78,7 @@ Qdrant retrieval     cosine similarity, top-k=5 chunks
 Source-faithful prompt  system + user message; refusal instruction if no source
       │
       ▼
-  Mistral API        mistral-small-latest
+  Cohere API         command-a-plus-05-2026
       │
       ▼
 /ask response        { answer, sources, retrieved }
@@ -82,6 +86,11 @@ Source-faithful prompt  system + user message; refusal instruction if no source
       ▼
 Next.js frontend     answer bubble + source cards (or refusal notice)
 ```
+
+> **Note:** this project originally used Mistral for both embedding and generation,
+> then briefly tried Google Gemini (abandoned due to a platform-side bug affecting
+> newly-issued API keys), and now runs on Cohere's free-tier API (no credit card
+> required) for both. See [DEPLOYMENT.md](DEPLOYMENT.md) for the full story.
 
 **Faithfulness mechanism:** The prompt constrains the model to rely only on retrieved
 chunks and cite them inline with `[N]`. Uncited sources are never included in the
@@ -95,11 +104,11 @@ the frontend shows an amber refusal notice.
 | Layer | Technology |
 |-------|-----------|
 | Backend | Python · FastAPI · Uvicorn |
-| Vector DB | Qdrant |
-| LLM | Mistral AI (`mistral-small-latest`) |
-| Embedding | `intfloat/multilingual-e5-base` (sentence-transformers) |
-| Frontend | Next.js 16 · TypeScript · Tailwind CSS |
-| Infrastructure | Docker Compose (Qdrant + PostgreSQL) |
+| Vector DB | Qdrant (self-hosted, Docker on Render) |
+| LLM | Cohere API (`command-a-plus-05-2026`) |
+| Embedding | Cohere API (`embed-v5.0-pro`, 1024 dims) |
+| Frontend | Next.js 16 · TypeScript · Tailwind CSS (static export) |
+| Infrastructure | Docker (backend + Qdrant), Render Static Site (frontend) |
 | Testing | pytest |
 
 ---
@@ -128,7 +137,7 @@ All three services — **Qdrant + backend + frontend** — must be running simul
 
 ```bash
 cp .env.example .env
-# Add your MISTRAL_API_KEY
+# Add your COHERE_API_KEY (free, no credit card: https://dashboard.cohere.com/api-keys)
 ```
 
 ### 2. Python Environment
