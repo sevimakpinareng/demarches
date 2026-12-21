@@ -15,8 +15,8 @@ export default function Page() {
     <main className="min-h-screen flex flex-col bg-[var(--bg)]">
       <NavBar lang={lang} setLang={setLang} />
       <Hero lang={lang} />
-      <HowItWorks lang={lang} />
       <Chat lang={lang} />
+      <HowItWorks lang={lang} />
       <Footer lang={lang} />
     </main>
   )

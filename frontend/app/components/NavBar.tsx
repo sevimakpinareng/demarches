@@ -35,11 +35,11 @@ export default function NavBar({
         </a>
 
         <nav className="hidden sm:flex items-center gap-6 text-sm">
-          <a href="#how-it-works" className="text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors no-underline">
-            {t.nav.howItWorks}
-          </a>
           <a href="#ask" className="text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors no-underline">
             {t.nav.ask}
+          </a>
+          <a href="#how-it-works" className="text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors no-underline">
+            {t.nav.howItWorks}
           </a>
         </nav>
 
