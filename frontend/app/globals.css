@@ -1,25 +1,164 @@
 @import "tailwindcss";
 
+/* ───────────────────────── Design tokens ─────────────────────────
+   "Resmi ama sıcak" editorial identity. Every color / radius / shadow
+   used anywhere in the app should come from one of these tokens —
+   never a raw hex or inline shadow value in a component.
+------------------------------------------------------------------- */
+
 :root {
-  --background: #eef1f6;
-  --foreground: #0e1726;
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg: #f6f3ec;
+  --bg-elevated: #fffdf8;
+  --surface: #ffffff;
+  --surface-alt: #efebe0;
+
+  /* Lines */
+  --border: #e4ddc9;
+  --border-strong: #d4c9a9;
+
+  /* Ink */
+  --ink: #191a1f;
+  --ink-muted: #5c5a4e;
+  --ink-faint: #746d56;
+
+  /* Accent — warm navy, inspired by the French flag but not corporate */
+  --accent: #1d3a8f;
+  --accent-hover: #142c70;
+  --accent-soft: #e8ecf8;
+  --accent-contrast: #ffffff;
+
+  /* Critical accent — used sparingly (refusal state) */
+  --critical: #a92429;
+  --critical-soft: #fbecea;
+  --critical-border: #eecbc3;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-color-soft: rgba(25, 26, 31, 0.06);
+  --shadow-color-strong: rgba(25, 26, 31, 0.18);
+  --shadow-color-accent: rgba(29, 58, 143, 0.35);
+  --shadow-sm: 0 1px 2px var(--shadow-color-soft);
+  --shadow-md: 0 1px 2px var(--shadow-color-soft), 0 16px 36px -18px var(--shadow-color-strong);
+  --shadow-lg: 0 1px 3px var(--shadow-color-soft), 0 28px 64px -28px var(--shadow-color-strong);
+  --shadow-accent: 0 8px 20px -8px var(--shadow-color-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    color-scheme: dark;
+
+    --bg: #0f1013;
+    --bg-elevated: #15171b;
+    --surface: #191b20;
+    --surface-alt: #20232a;
+
+    --border: #2b2d34;
+    --border-strong: #3a3d46;
+
+    --ink: #f1efe8;
+    --ink-muted: #b6b3a6;
+    --ink-faint: #8a8778;
+
+    --accent: #7c9aec;
+    --accent-hover: #9bb3f0;
+    --accent-soft: rgba(124, 154, 236, 0.14);
+    --accent-contrast: #0f1013;
+
+    --critical: #e08086;
+    --critical-soft: rgba(224, 128, 134, 0.12);
+    --critical-border: rgba(224, 128, 134, 0.3);
+
+    --shadow-color-soft: rgba(0, 0, 0, 0.4);
+    --shadow-color-strong: rgba(0, 0, 0, 0.6);
+    --shadow-color-accent: rgba(124, 154, 236, 0.25);
+  }
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --bg: #0f1013;
+  --bg-elevated: #15171b;
+  --surface: #191b20;
+  --surface-alt: #20232a;
+
+  --border: #2b2d34;
+  --border-strong: #3a3d46;
+
+  --ink: #f1efe8;
+  --ink-muted: #b6b3a6;
+  --ink-faint: #8a8778;
+
+  --accent: #7c9aec;
+  --accent-hover: #9bb3f0;
+  --accent-soft: rgba(124, 154, 236, 0.14);
+  --accent-contrast: #0f1013;
+
+  --critical: #e08086;
+  --critical-soft: rgba(224, 128, 134, 0.12);
+  --critical-border: rgba(224, 128, 134, 0.3);
+
+  --shadow-color-soft: rgba(0, 0, 0, 0.4);
+  --shadow-color-strong: rgba(0, 0, 0, 0.6);
+  --shadow-color-accent: rgba(124, 154, 236, 0.25);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-hairline: var(--border);
+  --color-hairline-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-critical-border: var(--critical-border);
+
   --font-sans: var(--font-public-sans);
+  --font-display: var(--font-display);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* Loading dots animation */
 @keyframes dmDot {
-  0%, 80%, 100% { opacity: 0.22; transform: translateY(0); }
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
   40%           { opacity: 1;    transform: translateY(-4px); }
 }
 
@@ -28,6 +167,51 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2454d6;
+  background: var(--accent);
   animation: dmDot 1.2s infinite both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-dot {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+/* Hero intro: word/line reveal */
+@keyframes dmRise {
+  from { opacity: 0; transform: translateY(0.4em); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.dm-rise {
+  animation: dmRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-rise {
+    animation: none;
+  }
+}
+
+/* Source card hover-lift (CSS transition, no JS style hacks) */
+.dm-source-card {
+  transition: transform 0.17s ease, box-shadow 0.17s ease, border-color 0.17s ease;
+}
+
+.dm-source-card:hover,
+.dm-source-card:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-source-card {
+    transition: box-shadow 0.17s ease, border-color 0.17s ease;
+  }
+  .dm-source-card:hover,
+  .dm-source-card:focus-visible {
+    transform: none;
+  }
 }
